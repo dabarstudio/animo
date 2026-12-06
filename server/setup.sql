@@ -18,3 +18,17 @@ select cron.schedule('animo-push','*/15 * * * *', $$
     headers := jsonb_build_object('Content-Type','application/json'),
     body := jsonb_build_object('mode','cron','secret',(select v from public.animo_cfg where k='cron')))
 $$);
+
+-- Robô do Instagram
+create table if not exists public.animo_ig_log(id bigserial primary key, item text not null, ok boolean not null, info text, at timestamptz default now());
+alter table public.animo_ig_log enable row level security;
+revoke all on public.animo_ig_log from anon, authenticated;
+grant select, insert on public.animo_ig_log to service_role;
+grant usage, select on sequence public.animo_ig_log_id_seq to service_role;
+select cron.schedule('animo-ig','*/15 * * * *', $$
+  select net.http_post(
+    url := 'https://yrsyfpgvrqbrdnvhlssk.supabase.co/functions/v1/animo-ig',
+    headers := jsonb_build_object('Content-Type','application/json'),
+    body := jsonb_build_object('mode','cron','secret',(select v from public.animo_cfg where k='cron')),
+    timeout_milliseconds := 120000)
+$$);
