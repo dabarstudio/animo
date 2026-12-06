@@ -666,7 +666,7 @@ function meSheet(){open(`<h2>${esc(st.name||'Seu perfil')}</h2><p class="sub">${
  <h3>Personalizar</h3><ul class="rows">
  <li id="m-top">${svg('book')}<div>Tópicos que você segue<small>${st.topics.length?st.topics.map(c=>CATS[c]).join(', '):'Todos'}</small></div></li>
  <li id="m-mood">${svg('heart')}<div>Como você está hoje<small>${st.mood&&st.mood.d===TODAY?esc(st.mood.v):'Ajuste as frases ao seu dia'}</small></div></li>
- <li id="m-rem">${svg('bell')}<div>Lembretes<small>${st.rem.n} por dia, das ${st.rem.a} às ${st.rem.b}</small></div></li>
+ <li id="m-rem">${svg('bell')}<div>Notificações na tela de bloqueio<small>${load('pushOn',false)?'Ativas · ':''}${st.rem.n} por dia, das ${st.rem.a} às ${st.rem.b}</small></div></li>
  <li id="m-home">${svg('phone')}<div>Colocar na tela de início<small>Abre como app, em tela cheia</small></div></li>
  <li id="m-wall">${svg('down')}<div>Papel de parede com a frase do dia<small>Para a tela de bloqueio</small></div></li>
  <li id="m-breath">${svg('wind')}<div>Respirar<small>1 minuto para acalmar a mente</small></div></li>
@@ -682,11 +682,31 @@ function topicSheet(){open(`<h2>Tópicos</h2><p class="sub">O feed "Para você" 
  $('tdn').onclick=()=>{save('topics',st.topics);st.view={t:'para'};render();meSheet()}}
 function moodSheet(){open(`<h2>Como você está hoje?</h2><p class="sub">As primeiras frases do dia vão conversar com isso.</p><div class="opts" id="md">${MOODS.map(m=>`<button class="opt" data-m="${m[0]}" aria-pressed="${!!(st.mood&&st.mood.d===TODAY&&st.mood.v===m[0])}">${m[0]}</button>`).join('')}</div>`);
  $('md').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;st.mood={d:TODAY,v:b.dataset.m};save('mood',st.mood);st.view={t:'para'};render();close();toast('Frases ajustadas para hoje')}}
-function remSheet(){const r=st.rem;open(`<h2>Lembretes</h2><p class="sub">Pequenas doses ao longo do dia. Os avisos no celular chegam com a versão do app na loja; a escolha já fica salva.</p>
+function remSheet(){const r=st.rem;open(`<h2>Lembretes</h2><p class="sub">Frases na tela de bloqueio ao longo do dia, nos horários que você escolher.</p>${pushBlock()}
  <label class="f" for="rn">Quantos por dia: <b id="rnv">${r.n}</b></label><input type="range" id="rn" min="1" max="15" value="${r.n}" style="padding:0">
  <div class="fonts" style="margin-top:6px"><div><label class="f" for="ra">Começa às</label><input type="time" id="ra" value="${r.a}"></div><div><label class="f" for="rb">Termina às</label><input type="time" id="rb" value="${r.b}"></div></div>
- <button class="btn" id="rs">Salvar</button><button class="btn ghost" id="rics">${'Adicionar ao calendário do celular'}</button><p class="note">O calendário avisa nos horários escolhidos, mesmo com o app fechado.</p>`);$('rics').onclick=()=>{st.rem={n:+$('rn').value,a:$('ra').value,b:$('rb').value};save('rem',st.rem);ics()};$('rn').oninput=()=>$('rnv').textContent=$('rn').value;
- $('rs').onclick=()=>{st.rem={n:+$('rn').value,a:$('ra').value,b:$('rb').value};save('rem',st.rem);toast('Lembretes salvos');meSheet()}}
+ <button class="btn" id="rs">Salvar</button><button class="btn ghost" id="rics">Também pelo calendário do celular</button><p class="note">Alternativa: o calendário avisa nos mesmos horários, mesmo sem notificações ativadas.</p>`);$('rics').onclick=()=>{st.rem={n:+$('rn').value,a:$('ra').value,b:$('rb').value};save('rem',st.rem);ics()};$('rn').oninput=()=>$('rnv').textContent=$('rn').value;
+ $('rs').onclick=()=>{st.rem={n:+$('rn').value,a:$('ra').value,b:$('rb').value};save('rem',st.rem);pushSync();toast('Lembretes salvos');meSheet()};pushWire(remSheet)}
+const PUSH='https://yrsyfpgvrqbrdnvhlssk.supabase.co/functions/v1/animo-push';
+const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function pushState(){if(!('serviceWorker'in navigator)||!('PushManager'in window)||!('Notification'in window))return isIOS&&!standalone()?'instalar':'sem';if(isIOS&&!standalone())return'instalar';return Notification.permission==='denied'?'negado':(load('pushOn',false)?'on':'off')}
+const b64k=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+async function swReg(){let r=await navigator.serviceWorker.getRegistration();if(!r)r=await navigator.serviceWorker.register('sw.js');return navigator.serviceWorker.ready}
+async function pushOn(){const perm=Notification.requestPermission();try{if(await perm!=='granted'){toast('Permissão não concedida');return false}
+ const reg=await swReg(),{key}=await fetch(PUSH).then(r=>r.json());let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64k(key)});
+ const r=await fetch(PUSH,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'sub',sub:sub.toJSON(),n:st.rem.n,a:st.rem.a,b:st.rem.b,tz:Intl.DateTimeFormat().resolvedOptions().timeZone})});
+ if(!r.ok)throw new Error('servidor');save('pushOn',true);save('pushEp',sub.endpoint);toast('Notificações ativadas');return true}catch(e){toast('Não foi possível ativar agora');return false}}
+async function pushSync(){if(!load('pushOn',false))return;try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(!sub){save('pushOn',false);return}
+ await fetch(PUSH,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'sub',sub:sub.toJSON(),n:st.rem.n,a:st.rem.a,b:st.rem.b,tz:Intl.DateTimeFormat().resolvedOptions().timeZone})})}catch(e){}}
+async function pushOff(){try{const reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();if(sub){await fetch(PUSH,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'unsub',endpoint:sub.endpoint})});await sub.unsubscribe()}}catch(e){}save('pushOn',false);toast('Notificações desligadas')}
+async function pushTest(){try{const r=await fetch(PUSH,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'test',endpoint:load('pushEp','')})}).then(r=>r.json());toast(r.status&&r.status<300?'Enviada! Olhe a tela de bloqueio':'Não chegou: '+(r.error||r.status))}catch(e){toast('Falha no envio')}}
+function pushBlock(){const p=pushState();
+ if(p==='instalar')return `<div class="sum" style="margin-top:0"><div><b>Para receber na tela de bloqueio</b><small style="margin-top:4px">No iPhone, as notificações só funcionam com o Ânimo instalado: abra no Safari, toque em Compartilhar e em "Adicionar à Tela de Início". Depois abra pelo ícone e ative aqui.</small></div></div>`;
+ if(p==='sem')return `<div class="sum" style="margin-top:0"><div><b>Notificações</b><small style="margin-top:4px">Abra o Ânimo pelo endereço dabarstudio.github.io/animo no celular para ativar as notificações na tela de bloqueio.</small></div></div>`;
+ if(p==='negado')return `<div class="sum" style="margin-top:0"><div><b>Notificações bloqueadas</b><small style="margin-top:4px">Libere nos Ajustes do celular: Notificações › Ânimo.</small></div></div>`;
+ return p==='on'?`<div class="fonts"><button class="btn ghost" id="p-test" style="margin:0">Mandar uma agora</button><button class="btn ghost" id="p-off" style="margin:0">Desligar</button></div>`:`<button class="btn acc" id="p-on" style="margin-top:0">Ativar notificações na tela de bloqueio</button>`}
+function pushWire(after){const on=$('p-on'),off=$('p-off'),t=$('p-test');if(on)on.onclick=async()=>{await pushOn();after()};if(off)off.onclick=async()=>{await pushOff();after()};if(t)t.onclick=pushTest}
 function ics(){const r=st.rem,[ah,am]=r.a.split(':').map(Number),[bh,bm]=r.b.split(':').map(Number),a=ah*60+am,b=bh*60+bm,n=Math.max(1,r.n),L=shuffled(all(),5),d=new Date(),ymd=dk(d).replace(/-/g,''),link=location.href.split('#')[0];
  const ev=[];for(let i=0;i<n;i++){const m=n===1?a:Math.round(a+(b-a)*i/(n-1)),hh=String(Math.floor(m/60)).padStart(2,'0'),mm=String(m%60).padStart(2,'0'),q=L[i%L.length],t=(q.t+(q.a?' — '+q.a:'')).replace(/[,;\\]/g,m=>'\\'+m);
   ev.push(['BEGIN:VEVENT',`UID:animo-${i}-${ymd}@dabarstudio`,`DTSTAMP:${ymd}T000000`,`DTSTART:${ymd}T${hh}${mm}00`,'DURATION:PT5M','RRULE:FREQ=DAILY','SUMMARY:Ânimo: sua dose de ânimo',`DESCRIPTION:${t}\\n\\nAbra o Ânimo: ${link}`,`URL:${link}`,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Ânimo','TRIGGER:PT0M','END:VALARM','END:VEVENT'].join('\r\n'))}
@@ -718,12 +738,16 @@ $('b-goal').onclick=()=>open(`<h2>Meta do dia</h2><p class="sub">Leia 5 frases p
 /* ---------- personalização inicial ---------- */
 const ob=$('ob');let tmp={};
 const STEPS=[
- ()=>`<div class="hero" style="background-image:url(${thumb(THEMES[0])})">Uma palavra para começar o dia.</div><h1>Bem-vindo ao Ânimo</h1><p class="sub">Frases e versículos escolhidos para você, todos os dias. São 6 perguntas rápidas.</p>`,
+ ()=>`<div class="hero" style="background-image:url(${thumb(THEMES[0])})">Uma palavra para começar o dia.</div><h1>Bem-vindo ao Ânimo</h1><p class="sub">Frases e versículos escolhidos para você, todos os dias. São 7 passos rápidos.</p>`,
  ()=>`<h1>Como você quer ser chamado?</h1><p class="sub">Vamos usar no seu bom-dia.</p><input id="o-name" maxlength="30" placeholder="Seu nome" value="${esc(tmp.name||'')}">`,
  ()=>`<h1>O que você quer melhorar?</h1><p class="sub">Escolha quantos quiser.</p><div class="opts" id="o-goals">${GOALS.map(g=>`<button class="opt" data-g="${g[0]}" aria-pressed="${tmp.goals.includes(g[0])}">${g[0]}</button>`).join('')}</div>`,
  ()=>{if(!tmp.topicsTouched){const s=new Set();GOALS.filter(g=>tmp.goals.includes(g[0])).forEach(g=>g[1].forEach(c=>s.add(c)));tmp.topics=[...s]}return `<h1>Quais tópicos você quer seguir?</h1><p class="sub">Já marcamos pelo que você respondeu. Ajuste à vontade.</p><div class="chips" id="o-top">${Object.keys(CATS).filter(c=>c!=='mine').map(c=>`<button class="chip" data-c="${c}" aria-pressed="${tmp.topics.includes(c)}">${CATS[c]}</button>`).join('')}</div>`},
  ()=>`<h1>Como você tem se sentido?</h1><p class="sub">As primeiras frases de hoje vão conversar com isso.</p><div class="opts" id="o-mood">${MOODS.map(m=>`<button class="opt" data-m="${m[0]}" aria-pressed="${tmp.mood===m[0]}">${m[0]}</button>`).join('')}</div>`,
  ()=>`<h1>Com qual cenário quer começar?</h1><p class="sub">São mais de 35 para escolher depois: guerreiros, academia, animais, fé, campo, natureza. Ou use uma foto sua.</p><div class="grid4" id="o-th">${['esparta','academia','leao','cruz','serra','ipe','lobo','cafe','mar'].map(id=>THEMES.find(t=>t.id===id)).map(t=>`<div><button class="sw" data-t="${t.id}" aria-pressed="${tmp.theme===t.id}" aria-label="${t.n}" style="background-image:url(${thumb(t)});color:#fff">Aa</button><div class="swl">${t.n}</div></div>`).join('')}</div>`,
+ ()=>`<h1>Receba frases ao longo do dia</h1><p class="sub">Pequenas doses de ânimo na tela de bloqueio fazem diferença no dia.</p>
+ <label class="f" for="o-rn">Quantas por dia: <b id="o-rnv">${st.rem.n}</b></label><input type="range" id="o-rn" min="1" max="15" value="${st.rem.n}" style="padding:0">
+ <div class="fonts" style="margin-top:6px"><div><label class="f" for="o-ra">Começa às</label><input type="time" id="o-ra" value="${st.rem.a}"></div><div><label class="f" for="o-rb">Termina às</label><input type="time" id="o-rb" value="${st.rem.b}"></div></div>
+ ${pushState()==='off'?'<p class="note">Ao continuar, o celular vai pedir permissão para mostrar notificações.</p>':pushState()==='instalar'?'<p class="note">No iPhone, as notificações funcionam depois de adicionar o Ânimo à Tela de Início. Seus horários ficam salvos.</p>':''}`,
  ()=>`<h1>${tmp.name?esc(tmp.name)+', seu':'Seu'} Ânimo está pronto</h1><p class="sub">Seu feed foi montado com o que você contou.</p><div class="sum"><div><small>O que você quer melhorar</small>${esc(tmp.goals.join(', ')||'Um pouco de tudo')}</div><div><small>Tópicos</small>${esc(tmp.topics.map(c=>CATS[c]).join(', ')||'Todos')}</div><div><small>Meta diária</small>Ler 5 frases e manter a sequência</div></div>`];
 function onboard(i){if(i===0)tmp={name:st.name,goals:st.goals.slice(),topics:st.topics.slice(),mood:null,theme:st.theme,topicsTouched:false};
  const last=i===STEPS.length-1;ob.hidden=false;
@@ -733,7 +757,8 @@ function onboard(i){if(i===0)tmp={name:st.name,goals:st.goals.slice(),topics:st.
  tog('o-goals','g',tmp.goals);tog('o-top','c',tmp.topics);
  const one=(sel,attr,key)=>{const el=$(sel);if(el)el.onclick=e=>{const b=e.target.closest(`[data-${attr}]`);if(!b)return;tmp[key]=b.dataset[attr];el.querySelectorAll(`[data-${attr}]`).forEach(x=>x.setAttribute('aria-pressed',x===b));if(key==='theme'){st.theme=tmp.theme;applyTheme()}}};
  one('o-mood','m','mood');one('o-th','t','theme');
- const nx=()=>{if(last){finish();return}onboard(i+1)};$('o-next').onclick=nx;const sk=$('o-skip');if(sk)sk.onclick=nx}
+ const rn=$('o-rn');if(rn){rn.oninput=()=>$('o-rnv').textContent=rn.value}
+ const nx=()=>{if(rn){st.rem={n:+rn.value,a:$('o-ra').value,b:$('o-rb').value};save('rem',st.rem);if(pushState()==='off')pushOn()}if(last){finish();return}onboard(i+1)};$('o-next').onclick=nx;const sk=$('o-skip');if(sk)sk.onclick=nx}
 function finish(){st.name=tmp.name||'';st.goals=tmp.goals;st.topics=tmp.topics;st.theme=tmp.theme||st.theme;if(tmp.mood)st.mood={d:TODAY,v:tmp.mood};st.onb=true;
  ['name','goals','topics','theme','onb'].forEach(k=>save(k,st[k]));if(st.mood)save('mood',st.mood);ob.hidden=true;applyTheme();st.view={t:'para'};render();toast('Sequência iniciada: dia '+streak())}
 
