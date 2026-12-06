@@ -8,6 +8,7 @@ create table if not exists public.animo_cfg(k text primary key, v text not null)
 alter table public.animo_subs enable row level security;
 alter table public.animo_cfg enable row level security;
 revoke all on public.animo_subs, public.animo_cfg from anon, authenticated;
+grant select, insert, update, delete on public.animo_subs, public.animo_cfg to service_role;
 insert into public.animo_cfg(k,v) values('cron', replace(gen_random_uuid()::text||gen_random_uuid()::text,'-','')) on conflict (k) do nothing;
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
