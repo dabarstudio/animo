@@ -587,7 +587,7 @@ async function makeImage(q,fmt){const T=themeOf(),F=FONTS.find(f=>f.id===st.font
  const room=fmt==='wall'?H*.3:H*.55;do{wrap();size-=4}while(lines.length*size*1.25>room&&size>36);size+=4;wrap();
  const P=posOf(),lh=size*1.25,cy=fmt==='wall'?H*.62:H/2+P.y/100*H,top=cy-(lines.length-1)*lh/2-(q.a?36:0);lines.forEach((l,i)=>x.fillText(l,X,top+i*lh));
  if(q.a){x.globalAlpha=.9;x.font='500 40px Inter,sans-serif';x.fillText(q.a,X,top+(lines.length-1)*lh+lh*.55+56)}
- x.shadowBlur=0;x.textAlign='center';x.globalAlpha=.8;x.font='600 34px Inter,sans-serif';x.fillText('Ânimo · @animo.diario',W/2,H-(fmt==='feed'?80:fmt==='wall'?260:150));x.globalAlpha=1;
+ x.shadowBlur=0;x.textAlign='center';x.globalAlpha=.8;x.font='600 34px Inter,sans-serif';x.fillText('Ânimo · @app.animo',W/2,H-(fmt==='feed'?80:fmt==='wall'?260:150));x.globalAlpha=1;
  return new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',.9))}
 async function shareSheet(q,fmt='story'){
  open(`<h2>Compartilhar</h2><p class="sub">${fmt==='wall'?'Salve e use como papel de parede da tela de bloqueio: a frase fica abaixo do relógio.':'Envie direto ou toque e segure a imagem para salvar.'}</p>
@@ -605,7 +605,7 @@ function noteSheet(q){const n=st.notes[q.id];open(`<h2>Reflexão</h2><p class="s
  $('nf2').onsubmit=e=>{e.preventDefault();const t=$('nt2').value.trim();if(t)st.notes[q.id]={t,d:TODAY};else delete st.notes[q.id];save('notes',st.notes);toast('Salvo no diário');close();badges()}}
 function diarySheet(){const ks=Object.keys(st.notes).sort((a,b)=>st.notes[b].d.localeCompare(st.notes[a].d));open(`<h2>Diário</h2><p class="sub">Suas reflexões sobre as frases.</p><ul class="rows">${ks.map(k=>{const q=byId(k);return q?`<li data-q="${k}">${svg('pen')}<div>${esc(st.notes[k].t)}<small>${esc(q.t)} · ${st.notes[k].d.split('-').reverse().join('/')}</small></div></li>`:''}).join('')||'<li>Ainda vazio. Em uma frase, toque em compartilhar e em "Anotar reflexão".</li>'}</ul><button class="btn ghost" data-close>Fechar</button>`);
  sheet.querySelectorAll('[data-q]').forEach(li=>li.onclick=()=>noteSheet(byId(li.dataset.q)))}
-async function copy(q){const txt=`"${q.t}"${q.a?' — '+q.a:''}\n\nvia Ânimo · @animo.diario`;try{await navigator.clipboard.writeText(txt);toast('Texto copiado')}catch(e){const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Texto copiado')}catch(_){toast('Não deu para copiar aqui')}a.remove()}}
+async function copy(q){const txt=`"${q.t}"${q.a?' — '+q.a:''}\n\nvia Ânimo · @app.animo`;try{await navigator.clipboard.writeText(txt);toast('Texto copiado')}catch(e){const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Texto copiado')}catch(_){toast('Não deu para copiar aqui')}a.remove()}}
 function colSheet(q){open(`<h2>Salvar em coleção</h2><p class="sub">Junte frases para uma ocasião: devocional, trabalho, para a família.</p>
  <ul class="rows">${st.cols.map((c,i)=>`<li data-i="${i}">${svg('fold')}<div>${esc(c.n)}<small>${c.ids.length} frases${c.ids.includes(q.id)?' · já está aqui':''}</small></div></li>`).join('')}</ul>
  <form id="nc"><label class="f" for="cn">Nova coleção</label><input id="cn" maxlength="40" placeholder="Ex.: Ministração de domingo" required><button class="btn" type="submit">Criar e salvar</button></form>`);
