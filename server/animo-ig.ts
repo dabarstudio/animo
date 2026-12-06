@@ -7,7 +7,7 @@ function secretKey() {
 }
 const db = createClient(Deno.env.get("SUPABASE_URL")!, secretKey() as string, { auth: { persistSession: false } });
 const FILA = "https://dabarstudio.github.io/animo/robo/fila.json";
-const G = "https://graph.instagram.com/v21.0";
+const G = "https://graph.instagram.com/v25.0";
 const CONTA = "app.animo";
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "content-type", "Access-Control-Allow-Methods": "GET, POST, OPTIONS" };
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json" } });
