@@ -1,0 +1,746 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Ânimo: uma frase ou versículo para começar o dia. Fé, disciplina, família e finanças.">
+<meta property="og:title" content="Ânimo">
+<meta property="og:description" content="Uma palavra para começar o dia.">
+<meta property="og:image" content="icon-512.png">
+<title>Ânimo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ânimo">
+<meta name="theme-color" content="#c8452f">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;1,500&family=Inter+Tight:wght@500;700&family=Caveat:wght@600&family=Oswald:wght@500&display=swap">
+<style>
+/* VOICE everyday: app de bolso para começar o dia
+   IDEA cartão de frase em tela cheia sobre um cenário pintado (serra, mar, cerrado), deslizando como feed
+   PICTURE cenários desenhados em canvas, que também viram a imagem de Stories
+   COLOUR cada tema é um mundo; interface em vidro escuro sobre o cenário, painéis claros
+   TYPE quatro letras para a frase + Inter na interface
+   LAYOUT tela única: sequência e meta no topo, feed com snap, ações no pé; painéis sobem de baixo */
+:root{color-scheme:light dark;--sheet:light-dark(#fbf8f3,#1b1a1f);--sink:light-dark(#1d1a17,#f1ede6);--muted:light-dark(#6d655c,#a8a29a);--line:light-dark(#e4ddd2,#34323a);--chip:light-dark(#efe8dd,#2a2830);--acc:#c2492c;--tink:#fff;--qf:"Playfair Display",Georgia,serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:#1a1414;color:var(--tink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+.bg{position:fixed;inset:0;background-size:cover;background-position:center;transition:opacity .35s}
+.app{position:relative;height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.top{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 10px) max(14px,env(safe-area-inset-right,0px)) 6px max(14px,env(safe-area-inset-left,0px));z-index:2}
+.pill{display:flex;align-items:center;gap:6px;height:38px;padding:0 12px;border-radius:99px;background:rgba(0,0,0,.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font:700 14px Inter;color:#fff;border:0;cursor:pointer}
+.pill svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bar{width:54px;height:6px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden}.bar i{display:block;height:100%;background:#fff;border-radius:3px;transition:width .4s}
+.sp{margin-right:auto}
+.ib{width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.28);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+.ib svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.ib:active,.pill:active{transform:scale(.93)}
+.ib.on svg{fill:currentColor}
+.view{position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 58px);z-index:2}
+.feed{overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}
+.feed::-webkit-scrollbar{display:none}
+.q{height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:grid;grid-template-rows:1fr auto;padding:8px max(28px,7vw,env(safe-area-inset-left,0px)) calc(env(safe-area-inset-bottom,0px) + 20px);position:relative}
+.qb{align-self:center;max-width:620px;margin:0 auto;width:100%;text-align:var(--qal,center);text-shadow:0 1px 14px rgba(0,0,0,var(--tsh,.35))}
+.tag{display:inline-block;font:600 12px Inter;padding:5px 11px;border-radius:99px;background:rgba(0,0,0,.22);color:#fff;margin-bottom:22px;text-shadow:none}
+.qt{font:600 calc(clamp(28px,7.4vw,46px)*var(--qs,1))/1.2 var(--qf);letter-spacing:-.01em;margin:0;text-wrap:balance;text-transform:var(--qtt,none)}
+.qt.m{font-size:calc(clamp(24px,6.2vw,38px)*var(--qs,1))}.qt.l{font-size:calc(clamp(20px,5.2vw,31px)*var(--qs,1))}
+.qa{margin-top:16px;font:500 15px Inter;opacity:.9}
+.acts{display:flex;justify-content:center;gap:16px}
+.acts .ib{width:50px;height:50px}
+.hint{text-align:center;font:500 13px Inter;opacity:.8;margin-top:12px;animation:bob 2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.pop{position:absolute;left:50%;top:45%;width:110px;height:110px;margin:-55px;fill:#fff;opacity:0;pointer-events:none}
+.pop.go{animation:pop .7s ease-out}
+@keyframes pop{30%{opacity:.95;transform:scale(1.1)}100%{opacity:0;transform:scale(1.3)}}
+@media(prefers-reduced-motion:reduce){.hint,.pop.go{animation:none}}
+.empty{height:100%;display:grid;place-items:center;text-align:center;padding:24px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:5}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:90%;overflow-y:auto;background:var(--sheet);color:var(--sink);border-radius:22px 22px 0 0;z-index:6;padding:10px max(20px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 22px) max(20px,env(safe-area-inset-left,0px));max-width:640px;margin:0 auto}
+.sheet:before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 14px}
+.sheet h2{font:700 24px/1.1 "Inter Tight",Inter;letter-spacing:-.02em;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 16px;font-size:14px}
+.sheet h3{font:600 14px Inter;margin:22px 0 10px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:600 15px Inter;border:1.5px solid transparent;background:var(--chip);color:var(--sink);padding:10px 15px;border-radius:99px;cursor:pointer;min-height:44px}
+.chip[aria-pressed=true]{background:var(--sink);color:var(--sheet)}
+.chip span{opacity:.6;font-weight:500;margin-left:4px}
+.grid4{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(min-width:520px){.grid4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.sw{width:100%;aspect-ratio:3/4;border-radius:14px;border:0;cursor:pointer;display:grid;place-items:center;font:600 22px var(--qf);padding:0;background-size:cover;background-position:center;position:relative;outline-offset:2px}
+.sw[aria-pressed=true]{outline:3px solid var(--sink)}
+.sw b{position:absolute;top:6px;right:6px;font:700 10px Inter;background:rgba(0,0,0,.45);color:#fff;padding:2px 6px;border-radius:99px}
+.swl{font:500 12px Inter;text-align:center;margin-top:5px;color:var(--muted)}
+.fonts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fo{border:1.5px solid var(--line);background:transparent;color:var(--sink);border-radius:14px;padding:12px;cursor:pointer;font-size:22px;min-height:56px}
+.fo[aria-pressed=true]{border-color:var(--sink);background:var(--chip)}
+label.f{display:block;font:600 14px Inter;margin:14px 0 6px}
+textarea,input,select{width:100%;font:16px Inter;padding:12px;border:1.5px solid var(--line);border-radius:12px;background:transparent;color:var(--sink)}
+input[type=color]{padding:4px;height:48px}
+textarea{min-height:100px;resize:vertical}
+.btn{display:block;width:100%;margin-top:18px;min-height:52px;border:0;border-radius:14px;background:var(--sink);color:var(--sheet);font:600 16px Inter;cursor:pointer}
+.btn.ghost{background:var(--chip);color:var(--sink)}
+.btn.acc{background:var(--acc);color:#fff}
+.note{font-size:13px;color:var(--muted);margin-top:12px}
+.rows{list-style:none;padding:0;margin:0}
+.rows li{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px;cursor:pointer}
+.rows li div{flex:1}.rows li small{display:block;color:var(--muted);font-size:13px}
+.rows li svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;opacity:.8}
+.del{border:0;background:var(--chip);color:var(--sink);border-radius:10px;padding:8px 10px;cursor:pointer;font:600 13px Inter}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tile{border:0;background:var(--chip);color:var(--sink);border-radius:16px;padding:14px;text-align:left;cursor:pointer;min-height:84px;font:600 15px Inter;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+.tile svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tile small{font:500 13px Inter;color:var(--muted)}
+.shot{text-align:center}.shot img{width:min(100%,280px);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--chip);border-radius:12px;padding:4px;margin-bottom:14px}
+.seg button{border:0;border-radius:9px;padding:10px;font:600 14px Inter;background:transparent;color:var(--sink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sheet);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.week{display:flex;justify-content:space-between;gap:4px;margin:6px 0 4px}
+.week div{text-align:center;font:500 12px Inter;color:var(--muted);flex:1}
+.week span{display:grid;place-items:center;width:34px;height:34px;margin:4px auto 0;border-radius:50%;border:1.5px dashed var(--line);font:700 13px Inter;color:var(--sink)}
+.week span.on{background:var(--acc);border:0;color:#fff}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats div{background:var(--chip);border-radius:14px;padding:12px}.stats b{display:block;font:700 26px "Inter Tight"}.stats span{font-size:12px;color:var(--muted)}
+.plan{background:linear-gradient(150deg,#2b1d17,#c2492c);color:#fff;border-radius:18px;padding:18px;cursor:pointer;border:0;width:100%;text-align:left;font:inherit}
+.plan b{font:700 19px "Inter Tight"}.plan p{margin:4px 0 0;font-size:14px;opacity:.9}
+.price{display:grid;gap:10px;margin-top:8px}
+.price button{display:flex;justify-content:space-between;align-items:center;border:1.5px solid var(--line);border-radius:14px;padding:14px;background:transparent;color:var(--sink);font:600 16px Inter;cursor:pointer}
+.price button[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.price small{display:block;font:500 13px Inter;color:var(--muted);text-align:left}
+.ck{list-style:none;padding:0;margin:8px 0 0}.ck li{padding:6px 0 6px 28px;position:relative;font-size:15px}.ck li:before{content:"";position:absolute;left:4px;top:11px;width:12px;height:7px;border-left:2.5px solid var(--acc);border-bottom:2.5px solid var(--acc);transform:rotate(-45deg)}
+.search{position:sticky;top:-10px;background:var(--sheet);padding:4px 0 10px;z-index:1}
+.ob{position:fixed;inset:0;z-index:8;background:var(--sheet);color:var(--sink);display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:calc(env(safe-area-inset-top,0px) + 14px) max(22px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 18px) max(22px,env(safe-area-inset-left,0px))}
+.ob .head{display:flex;align-items:center;gap:12px}
+.ob .prog{flex:1;height:5px;border-radius:3px;background:var(--line);overflow:hidden}.ob .prog i{display:block;height:100%;background:var(--sink);transition:width .3s}
+.ob .skip{border:0;background:var(--chip);color:var(--sink);border-radius:99px;padding:7px 13px;font:600 13px Inter;cursor:pointer}
+.ob .body{overflow-y:auto;padding:26px 0 12px;max-width:560px;width:100%;margin:0 auto}
+.ob h1{font:700 clamp(26px,7vw,34px)/1.12 "Inter Tight",Inter;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+.ob .foot{max-width:560px;width:100%;margin:0 auto}
+.opts{display:grid;gap:10px;margin-top:18px}
+.opt{display:flex;align-items:center;justify-content:space-between;border:1.5px solid var(--line);border-radius:14px;padding:15px 16px;background:transparent;color:var(--sink);font:500 16px Inter;cursor:pointer;text-align:left}
+.opt[aria-pressed=true]{border-color:var(--sink);background:var(--chip);font-weight:600}
+.opt[aria-pressed=true]:after{content:"✓";font-weight:700}
+.hero{border-radius:22px;aspect-ratio:4/5;max-height:46vh;margin:0 auto 22px;background-size:cover;background-position:center;display:grid;place-items:center;color:#fff;font:600 28px/1.2 "Playfair Display",serif;padding:24px;text-align:center;text-shadow:0 1px 12px rgba(0,0,0,.4)}
+.sum{background:var(--chip);border-radius:16px;padding:6px 16px;margin-top:16px}.sum div{padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}.sum div:last-child{border:0}.sum small{display:block;color:var(--muted);font-size:12px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 100px);transform:translateX(-50%);background:rgba(20,20,20,.9);color:#fff;font:600 14px Inter;padding:10px 16px;border-radius:99px;z-index:9;pointer-events:none;white-space:nowrap}
+.breath{position:fixed;inset:0;z-index:8;background:radial-gradient(circle at 50% 45%,#2c4a5a,#0c151c);color:#fff;display:grid;place-items:center;text-align:center;padding:24px}
+.breath .ring{width:min(62vw,280px);aspect-ratio:1;border-radius:50%;margin:0 auto 34px;background:radial-gradient(circle,#9fd8e6 0,#4e9db3 60%,#2c6f86 100%);box-shadow:0 0 80px rgba(140,210,230,.45);transform:scale(.55);transition:transform 4s ease-in-out}
+.breath h2{font:700 30px "Inter Tight",Inter;margin:0}.breath p{opacity:.8;margin:8px 0 0}
+.breath button{margin-top:30px;border:0;border-radius:99px;padding:12px 22px;font:600 15px Inter;background:rgba(255,255,255,.16);color:#fff;cursor:pointer}
+.badges{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.badge{background:var(--chip);border-radius:14px;padding:10px 4px;text-align:center;font:600 11px/1.25 Inter;color:var(--muted)}
+.badge i{display:grid;place-items:center;width:40px;height:40px;margin:0 auto 6px;border-radius:50%;background:var(--line);font:700 15px "Inter Tight";font-style:normal;color:var(--muted)}
+.badge.on{color:var(--sink)}.badge.on i{background:linear-gradient(150deg,#f2a65a,#c2492c);color:#fff}
+.stars{display:flex;justify-content:center;gap:8px;margin:18px 0}.stars button{border:0;background:none;cursor:pointer;padding:4px}.stars svg{width:40px;height:40px;fill:var(--line);stroke:none}.stars button.on svg{fill:#f2a65a}
+.pre{border-radius:16px;aspect-ratio:3/4;max-height:260px;margin:0 auto 12px;background-size:cover;background-position:center;display:grid;place-items:center;padding:18px;text-align:center;font:600 20px/1.2 var(--qf);color:#fff}
+.credit{text-align:center;font:500 12px Inter;color:var(--muted);margin-top:22px}
+</style>
+</head>
+<body>
+
+<div class="bg" id="bg"></div>
+<div class="app">
+  <header class="top">
+    <button class="pill" id="b-streak" aria-label="Sua sequência"><svg viewBox="0 0 24 24"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-5 1-8.5z"/></svg><span id="streak">1</span></button>
+    <button class="pill sp" id="b-goal" aria-label="Meta do dia"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span id="goal">0/5</span><span class="bar"><i id="goalbar" style="width:0"></i></span></button>
+    <button class="ib" id="b-explore" aria-label="Explorar tópicos"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></button>
+    <button class="ib" id="b-theme" aria-label="Temas"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-1 1.5-2.2-.6-1.4.3-2.8 1.9-2.8H18a3 3 0 0 0 3-3c0-5.5-4-10-9-10z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10" cy="7" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg></button>
+    <button class="ib" id="b-me" aria-label="Perfil"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c1.3-3.6 4.2-5.2 7.5-5.2s6.2 1.6 7.5 5.2"/></svg></button>
+  </header>
+  <button class="pill view" id="viewchip" hidden></button>
+  <main class="feed" id="feed" aria-live="polite"></main>
+</div>
+<div class="scrim" id="scrim" hidden></div>
+<section class="sheet" id="sheet" hidden role="dialog" aria-modal="true"></section>
+<section class="ob" id="ob" hidden role="dialog" aria-modal="true"></section>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const RAW=`fe|Tudo posso naquele que me fortalece.|Filipenses 4:13
+fe|Entregue o seu caminho ao Senhor; confie nele, e ele agirá.|Salmos 37:5
+fe|Os que esperam no Senhor renovam as suas forças.|Isaías 40:31
+fe|Lâmpada para os meus pés é a tua palavra, e luz para o meu caminho.|Salmos 119:105
+fe|Busquem em primeiro lugar o Reino de Deus e a sua justiça, e todas essas coisas lhes serão acrescentadas.|Mateus 6:33
+fe|Este é o dia que o Senhor fez; alegremo-nos nele.|Salmos 118:24
+fe|Fé não é saber o caminho inteiro. É dar o próximo passo segurando a mão certa.|
+fe|Deus não chamou você para ser perfeito. Chamou para ser fiel.|
+fe|Antes de abrir o celular, abra o coração. O dia começa melhor de joelhos.|
+fe|Quem planta na Palavra colhe firmeza no dia mau.|
+disc|Disciplina é escolher entre o que você quer agora e o que você mais quer.|
+disc|Ninguém vê o treino das cinco da manhã. Todo mundo vê o resultado.|
+disc|Motivação faz você começar. Hábito faz você continuar.|
+disc|Feito é melhor que perfeito, e constante é melhor que intenso.|
+disc|Vá ter com a formiga, ó preguiçoso; observe os caminhos dela e seja sábio.|Provérbios 6:6
+disc|A jornada de mil léguas começa com um passo.|Lao-Tsé
+disc|Arrume a cama, beba água, faça a primeira tarefa difícil. Pronto: o dia já é seu.|
+disc|Não negocie com a preguiça. Ela sempre ganha a discussão.|
+disc|O seu futuro está escondido na sua rotina.|
+disc|Quem é fiel no pouco também é fiel no muito.|Lucas 16:10
+trab|Tudo o que fizerem, façam de todo o coração, como para o Senhor.|Colossenses 3:23
+trab|Consagre ao Senhor tudo o que você faz, e os seus planos serão bem-sucedidos.|Provérbios 16:3
+trab|Cliente bem atendido volta. Cliente encantado traz outro.|
+trab|Ninguém lembra das horas que você trabalhou. Lembram do problema que você resolveu.|
+trab|Comece pequeno, mas comece certo.|
+trab|Produto bom se vende uma vez. Confiança se vende a vida toda.|
+trab|Seu nome é a sua marca mais valiosa. Cuide dele em cada entrega.|
+trab|A porteira não abre sozinha: alguém tem que levantar cedo.|
+trab|Trabalhe em silêncio e deixe o resultado fazer barulho.|
+trab|Quem planeja a colheita não reclama do plantio.|
+fam|Eu e a minha casa serviremos ao Senhor.|Josué 24:15
+fam|Sucesso que custa a família é prejuízo com outro nome.|
+fam|Desligue a tela. Quem está do seu lado não volta a ter essa idade.|
+fam|Casamento forte não é o que nunca briga. É o que sempre volta a conversar.|
+fam|O melhor presente que você pode dar é a sua presença.|
+fam|Lar não é onde tudo é perfeito, é onde todos são bem-vindos.|
+fam|Uma refeição à mesa vale mais que cem mensagens no grupo.|
+pai|Ele fará que o coração dos pais se volte para os filhos, e o coração dos filhos para os pais.|Malaquias 4:6
+pai|Ensine a criança no caminho em que deve andar, e mesmo quando for idoso não se desviará dele.|Provérbios 22:6
+pai|Os filhos são herança do Senhor.|Salmos 127:3
+pai|Seu filho vai esquecer muito do que você disse. Nunca vai esquecer como você o fez sentir.|
+pai|Pai presente não é o que tem tempo sobrando. É o que separa tempo.|
+pai|Legado não é o que você deixa para seus filhos, é o que você deixa neles.|
+pai|Os filhos aprendem mais com o seu exemplo do que com os seus conselhos.|
+pai|Ser pai é plantar uma árvore cuja sombra talvez você nem veja.|
+cor|Seja forte e corajoso! Não tenha medo nem desanime, pois o Senhor, o seu Deus, estará com você por onde você andar.|Josué 1:9
+cor|Não é porque as coisas são difíceis que não ousamos; é porque não ousamos que elas são difíceis.|Sêneca
+cor|O que fica no caminho torna-se o caminho.|Marco Aurélio
+cor|Coragem não é ausência de medo. É ir com medo mesmo.|
+cor|O medo grita. A fé caminha.|
+cor|Faça hoje aquilo que você de daqui a um ano vai agradecer.|
+cor|Você não precisa ver a escada toda. Só o primeiro degrau.|
+cor|Cair faz parte. Ficar no chão é escolha.|
+grat|Deem graças em todas as circunstâncias.|1 Tessalonicenses 5:18
+grat|O choro pode durar uma noite, mas a alegria vem pela manhã.|Salmos 30:5
+grat|Gratidão transforma o que temos em suficiente.|
+grat|Antes de pedir mais, agradeça pelo que já chegou.|
+grat|Alguém está orando hoje pelo que você já tem.|
+grat|O dia simples também é presente. Desembrulhe com calma.|
+grat|Agradeça pela chuva: é ela que enche o açude.|
+grat|Contar bênçãos é a melhor matemática do dia.|
+fin|Os planos bem elaborados levam à fartura; mas o apressado sempre acaba na miséria.|Provérbios 21:5
+fin|Quem ajunta aos poucos terá cada vez mais.|Provérbios 13:11
+fin|Gaste menos do que ganha. O resto é detalhe.|
+fin|Dinheiro é bom servo e péssimo patrão.|
+fin|Primeiro pague a você mesmo: separe a reserva antes das contas.|
+fin|Juros compostos premiam quem tem paciência e punem quem tem pressa.|
+fin|Orçamento não é prisão. É o mapa que mostra para onde o seu dinheiro está indo.|
+fin|Compra parcelada é o futuro trabalhando para pagar o passado.|
+fin|Pergunte antes de comprar: eu preciso ou eu só quero agora?|
+corpo|Seu corpo ouve tudo o que sua mente diz. Fale coisas boas.|
+corpo|O treino que você não quer fazer é o que mais vai mudar você.|
+corpo|Suor hoje, saúde amanhã.|
+corpo|Não espere a segunda-feira. O corpo não sabe que dia é.|
+corpo|Acaso não sabem que o corpo de vocês é santuário do Espírito Santo?|1 Coríntios 6:19
+corpo|Cansado é diferente de acabado. Mais uma série.|
+corpo|Dormir bem também é treinar.|
+corpo|Comparar o seu começo com o meio de alguém só rouba a sua força.|
+paz|Não andem ansiosos por coisa alguma.|Filipenses 4:6
+paz|Venham a mim, todos os que estão cansados e sobrecarregados, e eu lhes darei descanso.|Mateus 11:28
+paz|Não são as coisas que nos perturbam, mas a opinião que temos sobre elas.|Epicteto
+paz|Respire. Isso também vai passar.|
+paz|Você não precisa resolver a vida inteira hoje. Só o dia de hoje.|
+paz|Preocupação é pagar juros de uma dívida que talvez nunca exista.|
+paz|Entregue o que não depende de você. Faça bem o que depende.|
+paz|A calma é uma decisão antes de ser um sentimento.|
+auto|Você não é o seu pior dia.|
+auto|Pare de pedir desculpas por crescer.|
+auto|Eu te louvo porque me fizeste de modo especial e admirável.|Salmos 139:14
+auto|Cuide de você como cuidaria de alguém que você ama.|
+auto|Comparação é ladra de alegria. Olhe para o seu caminho.|
+auto|Seu valor não cabe no número de curtidas.|
+auto|Você não precisa da aprovação de todos. Precisa ser fiel ao que é certo.|
+auto|Fale consigo mesmo com a paciência que teria com um amigo.|
+auto|Antes de formá-lo no ventre eu o escolhi.|Jeremias 1:5
+rel|O amor é paciente, o amor é bondoso.|1 Coríntios 13:4
+rel|Escute para entender, não para responder.|
+rel|Relacionamento bom não é sorte. É manutenção.|
+rel|Perdoar não muda o passado, mas muda o futuro.|
+rel|Aquele que anda com os sábios será cada vez mais sábio.|Provérbios 13:20
+rel|Diga hoje o que você deixaria para dizer depois.|
+rel|Amigo de verdade aparece no ano em que a safra quebra.|
+rel|Respeito é o alicerce. Carinho é o telhado.|
+recom|Esqueçam o que se foi; não vivam no passado. Vejam, estou fazendo uma coisa nova!|Isaías 43:18-19
+recom|Recomeçar não é voltar ao zero. É voltar com experiência.|
+recom|Toda manhã é uma nova chance de fazer diferente.|
+recom|As misericórdias do Senhor se renovam a cada manhã.|Lamentações 3:22-23
+recom|Seu capítulo atual não é o livro inteiro.|
+recom|Terra que descansa produz melhor na próxima safra.|
+recom|Errou? Aprenda, ajuste e plante de novo.|
+recom|O fim de uma estação é o começo de outra.|
+lid|Liderar é servir primeiro.|
+lid|Quem quiser tornar-se importante entre vocês deverá ser servo.|Mateus 20:26
+lid|Exemplo não é só uma forma de liderar. É a principal.|
+lid|Elogie em público, corrija em particular.|
+lid|Um bom líder assume a culpa e divide os méritos.|
+lid|Equipe que entende o porquê trabalha melhor no como.|
+lid|Decisão adiada também é decisão.|
+lid|Sem diretriz a nação cai; o que a salva é ter muitos conselheiros.|Provérbios 11:14
+afirm|Eu sou capaz de fazer coisas difíceis.|
+afirm|Hoje eu escolho a gratidão e não a reclamação.|
+afirm|Sou amado por Deus, e isso não depende do meu desempenho.|
+afirm|Eu termino o que começo.|
+afirm|Minha família é minha prioridade e meu propósito.|
+afirm|Eu cuido do meu corpo, da minha mente e do meu tempo.|
+afirm|Eu tenho o que preciso para dar o próximo passo.|
+afirm|Não estou atrasado. Estou no meu tempo.|
+sucesso|Sucesso é a soma de pequenos esforços repetidos dia após dia.|
+sucesso|Não confunda movimento com progresso.|
+sucesso|Sucesso de verdade é chegar lá sem perder quem você é.|
+sucesso|Quem quer arruma um jeito. Quem não quer arruma uma desculpa.|
+sucesso|Comemore as pequenas vitórias. Elas pagam as grandes.|
+sucesso|Os planos fracassam por falta de conselho, mas são bem-sucedidos quando há muitos conselheiros.|Provérbios 15:22
+sucesso|Resultado é consequência. Cuide do processo.|
+esper|Eu sei os planos que tenho para vocês: planos de fazê-los prosperar e não de causar dano, planos de dar a vocês esperança e um futuro.|Jeremias 29:11
+esper|Depois da seca, sempre vem a chuva.|
+esper|Ainda não acabou. Deus escreve a última linha.|
+esper|Sabemos que Deus age em todas as coisas para o bem daqueles que o amam.|Romanos 8:28
+esper|Amanhã pode ser o dia em que tudo começa a dar certo.|
+esper|Temos esta esperança como âncora da alma, firme e segura.|Hebreus 6:19
+esper|Plante hoje, mesmo sem ver a colheita. A semente sabe o caminho.|
+foco|Quem corre atrás de dois coelhos não pega nenhum.|Provérbio popular
+foco|Diga não ao que é bom para dizer sim ao que é essencial.|
+foco|Uma coisa de cada vez, bem feita.|
+foco|Celular longe, meta perto.|
+foco|Olhe sempre para a frente, mantenha o olhar fixo no que está adiante.|Provérbios 4:25
+foco|Foco não é fazer mais. É fazer o que importa.|
+foco|A distração cobra juros altos.|
+persev|Não nos cansemos de fazer o bem, pois no tempo próprio colheremos, se não desanimarmos.|Gálatas 6:9
+persev|Água mole em pedra dura tanto bate até que fura.|Provérbio popular
+persev|Quase desistir faz parte. Desistir, não.|
+persev|Combati o bom combate, terminei a corrida, guardei a fé.|2 Timóteo 4:7
+persev|Devagar também é velocidade.|
+persev|Quem persevera colhe o que o apressado deixou no pé.|
+persev|Cada não que você ouve deixa você mais perto do sim.|
+sabed|O temor do Senhor é o princípio da sabedoria.|Provérbios 9:10
+sabed|Se algum de vocês tem falta de sabedoria, peça-a a Deus, que a todos dá livremente.|Tiago 1:5
+sabed|Pense duas vezes, fale uma.|
+sabed|Quem sabe ouvir aprende com o erro dos outros.|
+sabed|Sábio não é quem sabe tudo, é quem sabe perguntar.|
+sabed|Até o insensato passa por sábio, se ficar quieto.|Provérbios 17:28
+sabed|Conhecimento se acumula; sabedoria se pratica.|
+casam|Assim, eles já não são dois, mas sim uma só carne.|Mateus 19:6
+casam|Um cordão de três dobras não se rompe com facilidade.|Eclesiastes 4:12
+casam|Casamento é escolher a mesma pessoa todos os dias.|
+casam|Namore sua esposa. Conquista também precisa de manutenção.|
+casam|Não deixem que o sol se ponha enquanto vocês ainda estiverem irados.|Efésios 4:26
+casam|Amor é verbo: aparece na louça lavada e no café pronto.|
+casam|Casal que ora junto resiste junto.|
+dif|O Senhor está perto dos que têm o coração quebrantado.|Salmos 34:18
+dif|Dias difíceis passam. O que você aprende neles fica.|
+dif|Tudo bem não estar bem. Só não fique sozinho.|
+dif|Chorar não é fraqueza. É a alma regando o que vai crescer.|
+dif|Mesmo quando eu andar por um vale de trevas e morte, não temerei perigo algum, pois tu estás comigo.|Salmos 23:4
+dif|Hoje, só respire e dê o próximo passo.|
+dif|Tempestade também rega a terra.|
+empre|Empreender é resolver o problema dos outros e ser pago por isso.|
+empre|Venda primeiro, aperfeiçoe depois.|
+empre|Caixa é rei. Lucro no papel não paga boleto.|
+empre|Separe o dinheiro da empresa do dinheiro de casa.|
+empre|Cliente não compra produto. Compra solução e confiança.|
+empre|O preguiçoso deseja e nada consegue, mas os desejos do diligente são amplamente satisfeitos.|Provérbios 13:4
+empre|Errar rápido e barato também é avançar.|
+campo|Aqueles que semeiam com lágrimas, com cantos de alegria colherão.|Salmos 126:5
+campo|O campo não tem pressa, mas também não perdoa atraso.|
+campo|Enquanto durar a terra, plantio e colheita jamais cessarão.|Gênesis 8:22
+campo|Cuide da terra, que ela cuida de você.|
+campo|Safra boa começa na análise de solo.|
+campo|Produtor que anota tem lucro. O que não anota tem palpite.|
+campo|Chuva não se controla. Preparo, sim.|
+estudo|Estudar hoje é ganhar tempo amanhã.|
+estudo|Ninguém tira de você o que você aprendeu.|
+estudo|Meia hora por dia vira um livro por mês.|
+estudo|Dedique à disciplina o seu coração, e os seus ouvidos às palavras que dão conhecimento.|Provérbios 23:12
+estudo|Você não precisa ser o mais inteligente da sala. Precisa ser o mais constante.|
+estudo|Errou na prova? Ótimo: agora você sabe o que estudar.|
+estudo|O diploma abre a porta. A dedicação mantém você na sala.|
+oracao|Orem continuamente.|1 Tessalonicenses 5:17
+oracao|Clame a mim e eu responderei e direi a você coisas grandiosas e insondáveis.|Jeremias 33:3
+oracao|Antes de falar com as pessoas, fale com Deus.|
+oracao|Oração não muda só as coisas. Muda quem ora.|
+oracao|Quando não souber o que dizer, diga apenas: estou aqui, Senhor.|
+oracao|Peçam, e lhes será dado; busquem, e encontrarão; batam, e a porta lhes será aberta.|Mateus 7:7
+oracao|Joelho no chão, cabeça erguida.|
+prop|Você não nasceu por acaso. Nasceu com propósito.|
+prop|Somos criação de Deus realizada em Cristo Jesus para fazermos boas obras.|Efésios 2:10
+prop|Propósito é onde o seu talento encontra a necessidade de alguém.|
+prop|Viva de um jeito que a sua história inspire os seus netos.|
+prop|O que você faz quando ninguém está olhando diz quem você é.|
+prop|Ganhar dinheiro é meta. Servir pessoas é propósito.|
+prop|Descubra o seu porquê, e o como aparece.|`;
+const CATS={fe:'Fé',disc:'Disciplina',trab:'Trabalho e negócios',fam:'Família',pai:'Paternidade',cor:'Coragem',grat:'Gratidão',fin:'Finanças',corpo:'Treino e saúde',paz:'Ansiedade e paz',auto:'Autoestima',rel:'Relacionamentos',recom:'Recomeço',lid:'Liderança',afirm:'Afirmações',sucesso:'Sucesso',esper:'Esperança',foco:'Foco',persev:'Perseverança',sabed:'Sabedoria',casam:'Casamento',dif:'Dias difíceis',empre:'Empreender',campo:'Vida no campo',estudo:'Estudos',oracao:'Oração',prop:'Propósito',mine:'Minhas frases'};
+const GOALS=[['Fortalecer minha fé',['fe','grat','oracao']],['Ter mais disciplina',['disc','corpo','foco','persev']],['Crescer no trabalho',['trab','lid','empre','sucesso']],['Organizar minhas finanças',['fin','disc']],['Ser mais presente em casa',['fam','pai','casam']],['Controlar a ansiedade',['paz','fe']],['Melhorar a autoestima',['auto','afirm']],['Recomeçar',['recom','cor','esper']]];
+const MOODS=[['Muito bem',['grat','afirm']],['Bem',[]],['Mais ou menos',['cor','esper']],['Cansado',['paz','corpo']],['Ansioso',['paz','fe']],['Triste',['dif','esper']]];
+const THEMES=[
+ {id:'serra',n:'Serra ao amanhecer',sc:1},{id:'mar',n:'Pôr do sol no mar',sc:1},{id:'ipe',n:'Ipê no cerrado',sc:1},{id:'noite',n:'Noite estrelada',sc:1},{id:'trigo',n:'Campo dourado',sc:1,plus:1},{id:'neblina',n:'Mata na neblina',sc:1,plus:1},
+ {id:'cerrado',n:'Cerrado',s:['#f2a65a','#c8452f','#6b1d14'],i:'#fff8ef'},{id:'aurora',n:'Aurora',s:['#7fd6b4','#13806b','#0a3b38'],i:'#fff'},
+ {id:'areia',n:'Areia',s:['#f6efe4','#eadcc6','#dcc7a8'],i:'#2b2119'},{id:'grafite',n:'Grafite',s:['#3a3833','#211f1c','#0e0d0b'],i:'#f3eee4'},
+ {id:'oceano',n:'Oceano',s:['#8fd3f4','#1f86bd','#0b416a'],i:'#fff'},{id:'rosa',n:'Ipê rosa',s:['#ffe3ea','#f6b3c6','#e58aa6'],i:'#4a1028'},
+ {id:'oliveira',n:'Oliveira',s:['#a7b56b','#5f7334','#2e3a19'],i:'#fbf8ea'},{id:'papel',n:'Papel',s:['#ffffff','#ffffff','#f1f1f1'],i:'#141414'}];
+const FONTS=[{id:'classica',n:'Clássica',f:'"Playfair Display",Georgia,serif'},{id:'moderna',n:'Moderna',f:'"Inter Tight",Inter,sans-serif'},{id:'manuscrita',n:'Manuscrita',f:'Caveat,cursive'},{id:'forte',n:'Forte',f:'Oswald,"Arial Narrow",sans-serif'}];
+const IC={heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',share:'<path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 12v7a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1v-7"/>',book:'<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',pen:'<path d="M4 20l4-1 11-11-3-3L5 16z"/>',clock:'<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',fold:'<path d="M4 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/>',phone:'<rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/>',star:'<path d="M12 4l2.4 5 5.6.6-4.2 3.8 1.2 5.6L12 16.3 7 19l1.2-5.6L4 9.6 9.6 9z"/>',sound:'<path d="M5 10v4h3l4 4V6L8 10z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',down:'<path d="M12 4v11M8 11l4 4 4-4"/><path d="M5 19h14"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',wind:'<path d="M4 9h10a3 3 0 1 0-3-3M4 15h14a3 3 0 1 1-3 3M4 12h7"/>',trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M9 20h6"/>',hide:'<path d="M4 4l16 16M10 6.5A9 9 0 0 1 21 12a12 12 0 0 1-2.4 3M6.5 8A12 12 0 0 0 3 12s3.5 6 9 6a8 8 0 0 0 3.5-.8"/>',gift:'<rect x="4" y="9" width="16" height="11" rx="1.5"/><path d="M4 13h16M12 9v11M12 9c-2-4-6-3-5-1s5 1 5 1zM12 9c2-4 6-3 5-1s-5 1-5 1z"/>'};
+const svg=k=>`<svg viewBox="0 0 24 24">${IC[k]}</svg>`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=(k,d)=>{try{const v=localStorage.getItem('animo2.'+k);return v?JSON.parse(v):d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem('animo2.'+k,JSON.stringify(v))}catch(e){}};
+const BASE=RAW.split('\n').map((l,i)=>{const[c,t,a]=l.split('|');return{id:'b'+i,c,t,a:a||''}});
+const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const TODAY=dk(new Date());
+let st={name:load('name',''),onb:load('onb',false),topics:load('topics',[]),goals:load('goals',[]),mood:load('mood',null),theme:load('theme','serra'),font:load('font','classica'),custom:load('custom',{a:'#2b5876',b:'#4e4376'}),favs:load('favs',[]),cols:load('cols',[]),mine:load('mine',[]),hist:load('hist',[]),days:load('days',[]),read:load('read',{d:TODAY,n:0,ids:[]}),total:load('total',0),rem:load('rem',{n:5,a:'08:00',b:'21:00'}),txt:load('txt',{s:1,al:'center',up:false}),myth:load('myth',[]),notes:load('notes',{}),hid:load('hid',[]),badges:load('badges',[]),rated:load('rated',false),breaths:load('breaths',0),view:{t:'para'}};
+if(st.read.d!==TODAY)st.read={d:TODAY,n:0,ids:[]};
+if(!st.days.includes(TODAY)){st.days.push(TODAY);st.days=st.days.slice(-120);save('days',st.days)}
+const all=()=>BASE.concat(st.mine).filter(q=>!st.hid.includes(q.id));
+const byId=id=>BASE.concat(st.mine).find(q=>q.id===id);
+const $=id=>document.getElementById(id);
+const feed=$('feed');
+function rng(seed){let s=Math.abs(seed)%2147483647||7;return()=>(s=s*16807%2147483647)/2147483647}
+const seedOf=s=>[...s].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7);
+function streak(){let n=0;const d=new Date();while(st.days.includes(dk(d))){n++;d.setDate(d.getDate()-1)}return n}
+
+/* ---------- cenários pintados ---------- */
+function ridge(x,w,h,r,base,amp,step){x.beginPath();x.moveTo(0,h);const p=[r()*6,r()*6,r()*6];for(let i=0;i<=w;i+=step){const t=i/w;x.lineTo(i,base+amp*(Math.sin(t*3+p[0])*.5+Math.sin(t*7.3+p[1])*.3+Math.sin(t*15+p[2])*.2))}x.lineTo(w,h);x.closePath();x.fill()}
+function lg(x,y0,y1,stops){const g=x.createLinearGradient(0,y0,0,y1);stops.forEach((c,i)=>g.addColorStop(i/(stops.length-1),c));return g}
+function glow(x,cx,cy,r,c){const g=x.createRadialGradient(cx,cy,0,cx,cy,r);g.addColorStop(0,c);g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(cx-r,cy-r,r*2,r*2)}
+function pine(x,px,py,s){x.beginPath();for(let k=0;k<4;k++){const y=py-k*s*.55,wd=s*(.75-k*.15);x.moveTo(px-wd,y);x.lineTo(px,y-s*.9);x.lineTo(px+wd,y)}x.fill();x.fillRect(px-s*.06,py,s*.12,s*.35)}
+const SCENES={
+serra(x,w,h,r){x.fillStyle=lg(x,0,h*.75,['#26315e','#8b5f8f','#f08f6e','#ffd29a']);x.fillRect(0,0,w,h);glow(x,w*.5,h*.6,h*.32,'rgba(255,236,190,.95)');x.fillStyle='#fff3d6';x.beginPath();x.arc(w*.5,h*.6,h*.045,0,7);x.fill();
+ [['#b07a93',.55,.06],['#7d5378',.63,.07],['#4f3157',.72,.06],['#2a1a33',.82,.05]].forEach(([c,b,a])=>{x.fillStyle=c;ridge(x,w,h,r,h*b,h*a,4)})},
+mar(x,w,h,r){x.fillStyle=lg(x,0,h*.6,['#1c2346','#6b3f6e','#f07a54','#ffcf7a']);x.fillRect(0,0,w,h*.6);glow(x,w*.5,h*.6,h*.3,'rgba(255,214,140,.9)');x.fillStyle='#ffe2a6';x.beginPath();x.arc(w*.5,h*.6,h*.06,Math.PI,0);x.fill();
+ x.fillStyle=lg(x,h*.6,h,['#5a3c5e','#24254a','#0c1128']);x.fillRect(0,h*.6,w,h*.4);x.fillStyle='rgba(255,210,140,.75)';for(let i=0;i<90;i++){const t=r(),y=h*.605+t*t*h*.38,ww=(1-t)*w*.22*r()+4;x.fillRect(w*.5-ww/2+(r()-.5)*w*.12*t,y,ww,2+t*3)}},
+ipe(x,w,h,r){x.fillStyle=lg(x,0,h*.7,['#5b7fb0','#e9a8a0','#f8d3a6']);x.fillRect(0,0,w,h);glow(x,w*.78,h*.62,h*.25,'rgba(255,230,180,.8)');x.fillStyle='#b8735a';ridge(x,w,h,r,h*.72,h*.02,6);x.fillStyle=lg(x,h*.74,h,['#9a4a2c','#6a2c18']);ridge(x,w,h,r,h*.76,h*.015,6);
+ const tx=w*.36,ty=h*.78,cr=Math.min(w,h)*.26;x.strokeStyle='#3a2216';x.lineCap='round';x.lineWidth=cr*.09;x.beginPath();x.moveTo(tx,ty);x.quadraticCurveTo(tx-cr*.08,ty-cr*.6,tx+cr*.05,ty-cr*1.05);x.stroke();x.lineWidth=cr*.04;[[-.5,-1.2],[.55,-1.25],[0,-1.45]].forEach(([a,b])=>{x.beginPath();x.moveTo(tx+cr*.03,ty-cr*.9);x.quadraticCurveTo(tx+a*cr*.5,ty+b*cr*.75,tx+a*cr,ty+b*cr);x.stroke()});
+ for(let i=0;i<520;i++){const a=r()*Math.PI,d=Math.sqrt(r()),px=tx+Math.cos(a)*cr*1.15*d,py=ty-cr*1.25-Math.sin(a)*cr*.55*d+(r()-.3)*cr*.25;x.fillStyle=['#e0478f','#f27bb0','#c9306f','#ff9cc6'][i%4];x.beginPath();x.arc(px,py,cr*(.03+r()*.035),0,7);x.fill()}
+ for(let i=0;i<60;i++){x.fillStyle='rgba(240,110,170,.85)';x.beginPath();x.arc(tx+(r()-.4)*cr*2.2,ty+r()*h*.08,cr*.018,0,7);x.fill()}},
+noite(x,w,h,r){x.fillStyle=lg(x,0,h,['#05081a','#132150','#2b3d75']);x.fillRect(0,0,w,h);for(let i=0;i<420;i++){x.fillStyle=`rgba(255,255,255,${.3+r()*.7})`;x.beginPath();x.arc(r()*w,r()*h*.8,r()*1.6+.3,0,7);x.fill()}
+ glow(x,w*.72,h*.2,h*.12,'rgba(220,230,255,.5)');x.fillStyle='#f4f1e4';x.beginPath();x.arc(w*.72,h*.2,h*.04,0,7);x.fill();x.fillStyle='#132150';x.beginPath();x.arc(w*.72+h*.018,h*.2-h*.01,h*.037,0,7);x.fill();
+ x.fillStyle='#0e1636';ridge(x,w,h,r,h*.8,h*.03,6);x.fillStyle='#060a1c';ridge(x,w,h,r,h*.88,h*.02,6);x.fillStyle='#060a1c';pine(x,w*.18,h*.87,h*.07);pine(x,w*.25,h*.88,h*.05)},
+trigo(x,w,h,r){x.fillStyle=lg(x,0,h*.6,['#5f9fd4','#b9d8ea','#f6e7c4']);x.fillRect(0,0,w,h);glow(x,w*.8,h*.18,h*.25,'rgba(255,250,220,.9)');x.fillStyle=lg(x,h*.58,h,['#e6bf5c','#c58f2e','#8a5a1c']);ridge(x,w,h,r,h*.6,h*.02,8);
+ for(let i=0;i<1400;i++){const y=h*.6+Math.pow(r(),.8)*h*.42,px=r()*w,l=6+(y-h*.6)/h*60;x.strokeStyle=r()>.5?'rgba(255,224,140,.7)':'rgba(140,90,30,.55)';x.lineWidth=1+(y-h*.6)/h*3;x.beginPath();x.moveTo(px,y);x.lineTo(px+l*.25,y-l);x.stroke()}},
+neblina(x,w,h,r){x.fillStyle=lg(x,0,h,['#55665f','#93a39b','#c7d0ca']);x.fillRect(0,0,w,h);[['#8a9a92',.5,.05],['#6a7b72',.62,.06],['#46564e',.75,.07],['#1f2b25',.9,.09]].forEach(([c,b,s],k)=>{x.fillStyle=c;ridge(x,w,h,r,h*b+h*.03,h*.02,8);for(let i=0;i<w/(h*s*.9);i++)pine(x,i*h*s*.9+r()*h*s*.4,h*b+r()*h*.03,h*s*(.7+r()*.5));x.fillStyle=lg(x,h*(b-.05),h*(b+.06),['rgba(220,228,224,0)','rgba(220,228,224,.55)','rgba(220,228,224,0)']);x.fillRect(0,h*(b-.05),w,h*.11)})}
+};
+const ICONS={"spartan":["m81.375 21.313l-7.22 124.25l36.376 22.25l.814 46.375l10.906-2.907l79.72 295.25l18.03-4.874L140.312 206.5l10.813-2.875l-22.03-39.5l21.093-38.813l-68.813-104zM271.53 23l-30.092 3.125L262 88.28c-16.84 4.572-30.57 20.85-36.375 42.376l43.906 11.313l48.626-10.532c-5.86-21.992-19.883-38.68-37.062-43.22l20.562-62.093zm-48.75 126.22a94 94 0 0 0-.124 4.718c.07 32.086 16.668 58.92 38.78 65.562l.002-60.313l-38.657-9.968zm98.22.718l-40.875 8.875v61.375c23.323-5.21 41.072-32.752 41-66.032a95 95 0 0 0-.125-4.22zm31.875 71.125c-74.427 0-134.97 60.54-134.97 134.968c0 74.43 60.543 134.94 134.97 134.94s134.938-60.51 134.938-134.94c0-74.426-60.51-134.967-134.938-134.967zm0 18.687c64.327 0 116.25 51.954 116.25 116.28c0 64.328-51.923 116.25-116.25 116.25s-116.28-51.922-116.28-116.25c0-64.326 51.953-116.28 116.28-116.28m-1.375 20.53c-52.91 0-95.813 42.873-95.813 95.783s42.904 95.812 95.813 95.812s95.78-42.903 95.78-95.813s-42.87-95.78-95.78-95.78z"],"spartan-helmet":["M253.714 20.358c-8.79.075-17.448.82-25.89 2.308c-46.55 8.208-89.423 26.157-121.225 52.065c-31.803 25.908-52.572 59.39-56.316 100.053l-.004.04l-.004.04c-8.45 83.885 39.397 152.37 65.604 181.553c5.21 5.804 7.064 13.574 6.533 20.862s-3.04 14.494-6.598 21.838c-7.114 14.688-18.703 30.06-31.03 44.457c-13.957 16.303-27.375 29.703-37.75 39.627c7.203-1.214 14.764-4.37 22.67-9.368c14.66-9.265 29.554-24.475 42.097-41.298c12.543-16.824 22.807-35.28 28.802-50.586c2.998-7.654 4.912-14.54 5.614-19.72c.7-5.178-.177-8.39-.354-8.687c-15.34-25.73-31.257-52.027-40.687-79.112s-12.2-55.565-.073-83.35c25.223-57.79 78.02-85.085 130.772-89.605c52.61-4.508 105.963 12.396 136.545 44.71l23.292 22.474l69.254-41.47c-20.34-26.314-55.49-55.33-96.24-76.257c-33.546-17.226-70.702-28.978-106.18-30.428q-4.436-.182-8.832-.144zM372.42 146.184l-.058-.057l.31.313c-.083-.087-.17-.17-.25-.256zM244.814 118.95a167 167 0 0 0-7.4.457c-3.562.305-7.11.73-10.64 1.255l9.628 45.077a117 117 0 0 1 17.646-3.564l-9.233-43.226zm43.85 3.658c-4.866 12.845-7.33 25.916-6.978 39.04c6.034.48 12.086 1.335 18.12 2.557c-.868-12.19 1.306-24.43 6.362-36.98a173 173 0 0 0-17.504-4.617m-106.672 11.79c-6.112 3.028-12 6.54-17.612 10.532c17.55 8.862 29.7 22.763 34.715 39.594a107.4 107.4 0 0 1 15.564-10.063c-6.122-16.257-17.577-30.086-32.666-40.063zm88.136 44.796q-1.734-.003-3.457.047q-4.014.113-7.952.502c-41.993 4.176-77.31 30.258-87.475 90.07c-2.198 12.94 4.293 42.822 12.246 67.66c7.952 24.836 16.634 45.517 16.634 45.517l.504 1.198l.143 1.295c1.96 17.7-9.11 34.967-21.212 52.26c-8.036 11.486-16.43 22.104-23.97 31.72c24-1.35 45.963-11.985 67.177-30.947c-.124-.5-.17-.71-.313-1.297c-.866-3.594-1.955-8.697-1.687-14.68c.446-9.983 5.674-21.958 18.818-31.868c-24.577-35.02-28.898-78.757-24.06-115.027l.886-6.65l6.626-1.05c58.715-9.29 97.246-28.81 139.34-54.593c-27.566-21.88-61.198-34.115-92.25-34.158zm120.197 37.84c-48.424 30.517-91.56 55.67-157.556 67.35c-3.253 33.408 2.427 71.84 25.226 100.798c12.607.61 23.264 6.977 29.904 16.184c6.747 9.353 9.946 21.162 10.83 33.628c23.288 21.426 62.97 39.024 97.764 56.655c-3.17-39.444-.296-76.34-14.538-114.11l-62.842-25.3l-.062-.027c-14.313-6.018-23.332-13.792-26.512-24.03c-3.18-10.236-.874-19.966 1.188-31.064l2.2-11.852l10.74 5.476c23.407 11.94 51.394 20.52 77.548 20.065l6.582-.116l2.103 6.238c10.593 31.436 12.912 56.612 15.752 82.203l7.787 3.113c4.126-29.38 1.912-68.686-3.862-104.425c-5.463-33.817-14.72-65.03-22.252-80.788zM223.397 441.148c-.01.444.094.455.01.04c-.002-.008-.01-.033-.01-.04"],"mounted-knight":["M222.776 64.76a16 16 0 0 1 4.22.56c8.45 2.29 13.88 11.15 14.57 22l-25.78 6l21.89 13.86c-4.93 10.47-13.67 17.3-22.34 17.3a16 16 0 0 1-4.22-.56c-11.68-3.16-17.59-18.85-13.2-35c3.87-14.26 14.43-24.16 24.86-24.16m-20.29-9.44a38.8 38.8 0 0 1 9.18-4.65c-5.47-4.23-12.06-8.82-15.9-9.73c-27.8-6.55-28.34 34.41-49.08 15.35c16.77 30.56 35.36-12.18 55.8-.96zm54 115.56c-6.437-14.24-23.208-20.557-37.44-14.1l23.34 51.55c14.246-6.438 20.57-23.21 14.12-37.45zm-69.52 35l-21.72-6.66l-60.94 31l7.16 14.07zm29.88-65.41h-1.53c-2.836.002-5.66-.37-8.4-1.11a32.64 32.64 0 0 1-14.27-8.23l-19.49 53.78l47.69 14.63l-10.68-23.59l-14-2.64l9.69-7l-8.01-17.51s17.52-7.83 19-8.33m-132.65 143c-64.72-46.18 42-97.32-47.05-105.87c59.27 26.57-49.43 44.81-10.25 97.71c7.49 10.11 34.76 24.95 49.64 32.56a78.5 78.5 0 0 1 7.7-24.38zm132.79-63.26l2.31-4.42l-10.29-3.15l-49.91 25.39l68.65 26.47l-48.34 40.09l40.63 26.55l-6.5-23.93l45.41-49zm13.73-82c4.898.003 9.76.82 14.39 2.42l41.79-21.22a184.7 184.7 0 0 0-35.66-3.51c-5.68 11-14.35 19-24.17 22.51c1.21-.09 2.43-.16 3.65-.16zm182 124.37h-4.15c-5.37 0-11.36-.21-17.77-.63l12.66 18l25-7.33s-1.13-4.55-2.74-11.23a83 83 0 0 1-13.04 1.23zm-138.97-46.37c13.84-22.89 46.76-66.73 96-66.73c16.79 0 35.49 5.1 56 17.86l-11 19.83l.21 21.93c-.43 3.25 3.4 21 7.08 36.9c-6.65 1.15-23 1-43.18-1l-5.68-8.1c-16.16-9.55-28.75-15.76-28.75-15.76s.91 7.77 1.22 19.23c-23.06-4.18-46.85-10.67-64.84-20.13a82 82 0 0 1-7.06-4.03m120.1-18.38c0 4.678 5.655 7.02 8.963 3.712c3.306-3.307.964-8.962-3.714-8.962a5.25 5.25 0 0 0-5.25 5.25zm-132.64-47.42a44.2 44.2 0 0 1 9.43 12.91l223.21-123.4v-9.4zm76.17 154.12c5.64-14.72 7.68-32.58 8.2-48a326 326 0 0 1-49-12.25a151.3 151.3 0 0 1-30.12-13.81l13.78 96.66l-129 17.14l-10.39-87.05c-4.26 1.77-8.45 3.64-12.54 5.64c-58.81 28.68-29.46 96.18-29.46 96.18l-25 49.21l30.11 54.35v18.81h33.9l-15.74-22.83l-14.48-52.57l48.87-46.4c27.89 1.26 102.44-11.49 134.52-17l83 4.55l22.88 29.29l-16.85 12.55l29.55 13.9l9.37-18.45l-19.23-49.28zm-51.22-131.12l-11.31 5.72a44 44 0 0 1-.07 7.38c3.46-4.32 7.23-8.75 11.38-13.1m31.69 231.92l-5-45.44l-20.89-1.14c-6.2 1.06-13.11 2.22-20.44 3.43l21.46 47.74l17.68 54.56l-.63 17h31.67l-9.65-17.83zm-140.38 19.45l36.79-53.82c-21.33 2.95-51.31 5.07-51.47 5.07l2.93 7.61l-19.1 41.87l47 44.07v11.75h28.65l-11.35-12.92z"],"weight-lifting-up":["m77.492 18.457l-17.726 3.127L69.09 74.47a1631 1631 0 0 0-15.8 2.54l-6.503-36.89l-17.726 3.124l6.49 36.795a1878 1878 0 0 0-17.196 3.112l3.292 17.696c5.728-1.066 11.397-2.09 17.028-3.084l7.056 40.02l17.727-3.124l-7.04-39.93q7.956-1.319 15.798-2.54l9.777 55.45l17.727-3.126l-9.697-54.99a1416 1416 0 0 1 25.18-3.38c15.54 46.39 34.697 99.995 66.936 134.448C190.86 250.992 192 268 214.56 310C192 348 176 412 167.21 471l-48 6v15H192c16-48 64-144 64-144s48 96 64 144h72.79v-15l-48-6C336 412 320 348 294 310c26-42 24.175-59.585 35.83-89.377c32.25-34.452 51.42-88.075 66.967-134.478c8.314 1.04 16.697 2.16 25.18 3.38l-9.696 54.99l17.728 3.124l9.777-55.45q7.843 1.221 15.8 2.54l-7.042 39.93l17.727 3.125l7.056-40.02c5.63.993 11.3 2.017 17.028 3.083l3.292-17.696c-5.78-1.075-11.507-2.11-17.195-3.113l6.49-36.796l-17.727-3.125l-6.504 36.89a1565 1565 0 0 0-15.8-2.54l9.324-52.886l-17.726-3.127l-9.406 53.35C365.982 63.31 310.982 59.04 256 59.04c-54.98 0-109.983 4.27-169.102 12.767zM256 76.98c35.53 0 71.07 1.83 107.822 5.463c-14.082 34.858-38.454 73.504-63.203 101.967C290.293 199.27 274.35 209 256 209s-34.294-9.73-44.62-24.59c-24.748-28.463-49.12-67.11-63.202-101.967c36.75-3.633 72.29-5.463 107.822-5.463M256 97c-20.835 0-39 20.24-39 47s18.165 47 39 47s39-20.24 39-47s-18.165-47-39-47"],"punching-bag":["m383 19.27l-88.6 88.63c5.8-2.9 12.7-5 20.6-6.7c4.4-1 9.2-1.84 14.2-2.58L383 44.73l53.8 53.89c5 .74 9.8 1.58 14.2 2.58c7.9 1.7 14.8 3.8 20.6 6.7zm0 93.73c-23.5 0-47.1 2-64 5.8c-8.5 1.9-15.4 4.3-19.3 6.5c-3.4 2-3.7 3-3.7 2.8v49.2c5.6-1.4 12.2-2.4 20-3.2c18.6-2.1 42.8-3.1 67-3.1s48.4 1 67 3.1c7.8.8 14.4 1.8 20 3.2v-49.2c0 .2-.3-.8-3.7-2.8c-3.9-2.2-10.8-4.6-19.3-6.5c-16.9-3.8-40.5-5.8-64-5.8m0 76c-23.7 0-47.6 1-65 2.9c-8.7 1-15.9 2.3-20.3 3.5c-.6.2-1.2.4-1.7.5v200.2c.5.1 1.1.3 1.7.5c4.4 1.2 11.6 2.5 20.3 3.5c17.4 1.9 41.2 2.9 65 2.9s47.6-1 65-2.9c8.7-1 15.9-2.3 20.3-3.5c.6-.2 1.2-.4 1.7-.5V195.9c-.5-.1-1.1-.3-1.7-.5c-4.4-1.2-11.6-2.5-20.3-3.5c-17.4-1.9-41.2-2.9-65-2.9m-253.3 6.8C101.8 195.5 59 224 59 224v64s37.9 44.7 79.8 44.4c21.5-.1 86.5-9.5 95.5-37.7c5.8-18 5.7-46.4-9-60.7c-20.1-19.6-83.5-10-83.5-10s9.7-17.5 4.1-22.7c-4.1-3.8-9.8-5.4-16.2-5.5M24 224v64h18v-64zm272 190.7v49.2c0-.2.3.8 3.7 2.8c3.9 2.2 10.8 4.6 19.3 6.5c16.9 3.8 40.5 5.8 64 5.8s47.1-2 64-5.8c8.5-1.9 15.4-4.3 19.3-6.5c3.4-2 3.7-3 3.7-2.8v-49.2c-5.6 1.4-12.2 2.4-20 3.2c-18.6 2.1-42.8 3.1-67 3.1c-24.3 0-48.4-1-67-3.1c-7.8-.8-14.4-1.8-20-3.2"],"run":["M372.97 24.938c-8.67.168-17.816 3.644-26.69 10.28c-12.618 9.44-24.074 25.203-30.5 44.844c-6.424 19.642-6.48 39.12-1.874 54.157c4.608 15.036 13.375 25.225 24.97 29c11.593 3.772 24.724.72 37.343-8.72c12.618-9.44 24.074-25.234 30.5-44.875c6.424-19.642 6.512-39.12 1.905-54.156c-4.607-15.038-13.404-25.196-25-28.97a32 32 0 0 0-8.938-1.563c-.573-.018-1.14-.01-1.718 0zm-155.69 69.78c-21.696.024-43.394 2.203-65.093 7.094c-24.91 29.824-43.848 60.255-52.875 98.47l37.376 17.812c8.273-30.735 21.485-53.817 43.375-77c22.706-7.844 45.418-6.237 68.125 1.5c-74.24 65.137-51.17 120.676-80.344 226.47c-42.653 17.867-85.098 20.53-123.25-.002L23 415.625c59.418 27.09 125.736 29.818 190.844 0c20.368-43.443 27.214-88.603 25-132.906C295.31 354.663 323.11 398.2 338.78 498.56h57.94c-3.12-14.706-6.21-28.394-9.345-41.218c-22.522-92.133-47.263-139.63-100.22-198.406c9.695-36.13 22.143-59.665 52.44-74.282c11.167 19.767 29.982 36.682 51.092 48.906l97.375 1.563l.47-41.03L402 191.968c-8.05-5.556-14.925-11.73-20.75-18.314c-14.886 9.08-32.024 12.563-48.156 7.313c-18.422-5.997-31.143-21.962-37.063-41.282c-3.482-11.37-4.742-24.05-3.686-37.25c-25.017-4.884-50.047-7.746-75.063-7.72z"],"mountain-climbing":["m90.67 25l96.83 144.3l-1.5-24.6L105.7 25zM131 25l156.2 123.1l-5-41.8l121.5 129.5L435 487h51.7V25zm70.5 98.2l3.6 61.8c-5 7.4-24.1 32.5-56.9 36.8c-4.1.5-7.2 4-7.2 8.2c0 0-.8 37.2 45.7 83.1l34.7-55.7c-7-7.3-14-16.5-21.5-28.7l27.6-30.1c1.8-1.9 2.5-4.4 2.1-7L218 121.4c-2.7-11.2-16.9-7.5-16.5 1.8m-69.8 27c-9.2 0-16.9 3.8-20.8 10.3c-7.1 11.8-.1 29.1 15.8 38.6s34.5 7.4 41.5-4.5s-.1-29.1-15.9-38.5c-6.5-3.8-13.7-5.9-20.6-5.9m155.5 76.2l-42.6 32.7l-12.1 80.1c12.4 3.1 25.4 4 38.3 2.2l22.5-3.1l45.9 50.4c1.9 2 4.6 3 7.3 2.6l29-4c11.2-3.3 7.2-16.5-1.4-16.6l-21.4.7l-30.6-66.1c-1.1-2.2-3-3.8-5.3-4.5l-38.7-11.2l22.6-19.4L353 289c4.7 1.5 9.3-1.1 10.8-5.3l10.5-34c1.7-11.3-11.7-13.6-15.5-6l-8.1 17.1l-53.9-34.8c-3.2-1.8-6.8-1.5-9.6.4M223.9 285l-24.3 38.9c5.3 3.8 11 7.1 16.9 9.7zm19 74.3L274.4 487h12.8l-31.4-127.4q-6.45.15-12.9-.3"],"lion":["M123.885 20.447c-10.348.467-21.337 3.146-32.194 5.366l62.492 65.628l-21.645.188c-29.376.187-75.695 6.154-103.555 22.303l31.756 51.576l-40.625 21.098v56.577l46.54 26.32l-46.54 40.076v32.268c28.217-1.233 60.63.636 89.135-8.907l31.902-10.658l-21.828 25.586c-18.76 22-29.782 55.133-50.736 87.713c31.91-2.394 63.352-7.65 96.8-25.81l16.026-8.683l-9.746 77.124c26.333-12.19 52.103-28.923 71.178-49.055c22.683-23.94 35.713-50.49 33.36-72.71l-.074-.75c-18.488-12.687-32.26-31.173-39.236-54.18c-8.414-27.753-5.867-62.33 6.643-101.145c-26.406-4.04-46.536-14.637-57.307-30.11c-12.33-17.716-14.222-39.26-7.738-57.018s22.29-32.165 43.437-33.4c20.558-1.195 44.48 10.033 69.972 36.102c11.368 4.11 21.73 8.034 31.14 11.94c2.434-21.395-1.46-38.033-10.408-52.9c-8.41-13.975-23.217-26.43-41.1-38.582l4.27 42.888l-16.425-10.985C222.37 43.57 168.973 18.49 123.885 20.597l.002-.225zm100.387 77.997c-.436.008-.866 0-1.29 0h-.002c-13.54.785-22.545 9.105-26.937 21.135c-4.393 12.03-3.243 27.353 5.51 39.93c8.755 12.576 25.128 23.158 53.548 24.784l12.595.69l-4.344 11.827c-14.837 40.46-16.242 73.928-8.577 99.212c7.66 25.267 24.04 42.795 47.305 52.56h.037l108.59 38.474c5.65-11.9 11.672-23.813 17.988-35.71a40.6 40.6 0 0 1-16.32 3.41c-22.52 0-40.78-18.262-40.78-40.782c0-22.518 18.26-40.78 40.78-40.78c20.66 0 37.697 15.373 40.373 35.3c10.666-18.062 21.885-36 33.48-53.683l-103.224-52.377l-4.746-5.732c-3.93-13.556-11.515-23.32-26.39-33.324c-14.876-10.002-37.034-19.57-67.784-30.623l-2.08-.767l-1.53-1.607c-23.283-24.532-42.7-32.278-56.202-32.024zm119.04 89.93c8.272 0 14.657 6.387 14.657 14.657c0 8.274-6.387 14.688-14.658 14.688c-8.27 0-14.687-6.414-14.687-14.687c0-8.27 6.416-14.655 14.687-14.655z"],"wolf-howl":["M255.563 22.094c-126.81 0-229.594 102.784-229.594 229.594c0 25.4 4.132 49.846 11.75 72.687c40.154-24.203 76.02-41.17 107.56-52.03c-35.752 5.615-66.405 23.66-109.843 4c31.552-27.765 87.682-65.842 138.532-71.658c26.58-21.615 68.113-43.962 89.655-37.28c30.492-26.873 67.982-61.093 108.125-85.75c10.667 16.156 17.124 35.94 12.563 57.874c-80.37 20.205-61.692 148.928 13.468 67.44c6.348 13.064 9.41 26.665 9.095 41.436c-32.675 33.83-66.97 63.026-101.938 87.906c.466 23.99-5.605 52.915-19 84.813c-5.635 13.42-7.33 36.406 22.875 53.97c101.14-24.012 176.375-114.924 176.375-223.408c0-126.81-102.815-229.593-229.625-229.593zm3.312 164.375c-17.835 2.22-32.794 9.046-45.844 18.968c12.083-.036 25.612 2.882 37.5 6.156c6.208-6.698 10.236-18.52 8.345-25.125z"],"eagle-head":["M242.9 20.46c6.7 19.75 19.7 41.39 4 50.44c-38.6 22.04-81.4 41.5-106.2 90.7C103.3 235.7 91.69 412 29.81 451c48.6 3.8 89.69-16.3 108.89-44.2c7.1 34.3 32.6 67 63 84.7c-5.2-29-1.8-59.4 19-92.5c16.5 22.9 31.1 59.3 73.8 75.3c-16.4-27.5-13.7-52.8-10.7-84.2c8.8 26.9 38.5 50 72.9 58.9c-16.8-18.6-23.9-45.5-21-66c14.6 24.9 43.4 38.4 67.1 39.7c-153.3-179.6-48.7-291.6 79.4-194.4c-.5-49.7-31.4-66.7-67.2-95.7c-.9-15.4-9.6-29.3-17.5-43.36c-53.7-9.99-121.5-42.01-154.6-68.78m81.2 74.88c26.1 10.86 46.2 22.56 56.4 35.46c-16.6-3.6-39.8-3.5-70-1.1c15-9.7 16.5-21.7 13.6-34.36"],"charging-bull":["M151.22 61.008c-45.151 7.449-99.44 35.085-131.642 54.097V297.21c5.34 7.523 13.07 12.906 24.904 17.07c5.308 1.868 11.417 3.433 18.221 4.783c-21.112-27.026-26.391-50.921-21.297-79.236l17.715 3.192c-6.724 34.584 13.695 64.344 34.152 77.013l7.15 4.37l2.407 3.814c9.482 17.063 28.034 25.752 51.426 41.152l9.723 6.403l-8.645 7.798c-9.834 8.873-17.062 16.44-18.367 26.559l-1.592 12.342l-24.098-11.545c-11.192 12.316-20.47 25.593-27.652 40.025c10.977 6.704 36.525 19.136 49.105 16.346c32.21-21.813 59.517-67.5 71.09-97.953c-6.484-24.65-21.778-46.56-40.277-70.047l-4.1-5.205c4.853-7.592 11.429-14.973 18.084-19.31c26.259-20.873 35.437-38.189 37.44-53.362c.675-21.155-6.159-35.841-14.106-53.04l16.34-7.55c9.207 20.935 17.712 44.638 15.611 62.947c-1.68 12.732-7.198 25.876-17.857 39.399c9.34-1.382 16.555-2.574 25.883-4.121l.262 10.343c.44 17.375 1.668 24.569 15.748 49.57l1.554 2.763l-8.457 51.103c7.432 10.524 20.33 11.513 30.994 10.781c25.144-26.855 42.492-57.16 57.1-89.058c-8.896-1.83-15.986-6.023-20.451-11.895c-5.026-6.609-6.408-14.801-5.057-22.137c2.702-14.67 16.832-27.65 34.66-25.044l-.304-.04c4.278.478 8.63.829 13.035 1.09c-42.222-45.878-38.747-104.57-74.713-138.82c-37.98-22.166-89.34-36.372-133.988-36.701zm299.657 133.017c-25.974 8.19-52.938 16.89-80.334 23.028a3126 3126 0 0 1 8.764 18.293c29.023-10.805 51.564-25.555 71.57-41.32zm19.978 55.053c-40.912 3.884-85.203 8.795-125.962 4.25l-.153-.017l-.152-.022c-8.297-1.213-13.24 4.437-14.356 10.494c-.557 3.029-.034 5.724 1.684 7.983c1.688 2.22 4.886 4.52 11.58 5.46c52.566 1.922 92.792-11.677 127.36-28.148zm-163.32 43.738c4.068-.076 9.831 6.07 9.94 9.87c.123 4.33-4.278 13.351-12.106 22.978c-2.335-8.081-8.27-32.478 2.166-32.848m-13.96 64.67l-19.882 19.58s-2.011-12.095 1.621-16.068c6.037-2.969 12.016-3.867 18.26-3.512zm-44.636 38.348l-11.55 35.494s-12.831-12.815-20.018-10.535c-12.026 3.815-17.207 33.71-17.207 33.71l-23.176-9.13s3.691 28.627 14.748 34.416c15.559 8.145 51.621-10.535 51.621-10.535s1.372 21.203 9.483 23.176c15.088 3.669 35.467-30.2 35.467-30.2s36.32 34.765 51.972 23.88c14.938-10.39 2.14-52.38-4.103-54.432c-7.744-2.546-16.676 17.888-16.676 17.888s-10.826-24.025-22.063-27.017c-9.81-2.613-28.445 10.885-28.445 10.885l5.393-31.528c-3.305-.031-6.567-.272-9.77-.781l-10.37 29.932l4.347-31.245c-3.373-.936-6.912-2.436-9.653-3.978M84.4 398.047c-11.613 11.065-20.069 23.628-27.237 37.137c3.725 1.954 7.425 4.1 11.086 6.3c7.066-13.88 15.86-26.738 26.148-38.648z"],"farm-tractor":["m152.864 59l-4.21 20h33.816l-4.211-20zm3.698 38v14h18V97zm-30.715 32l-7.78 94h17.145l6-80h130.545l-2-14zm302.715 23v74.602a594 594 0 0 1 18 1.666V152zm-270.65 9l-4.651 62h6.3c10.003 0 19.544 4.28 29 10.645V161zm48.65 0v84.26l78 8.681v-21.296L274.327 161zm-121 80c-8 0-23.292 6.759-37.377 18.027c-10.908 8.726-21.254 19.89-28.747 31.166l16.813 4.203C56.271 269.225 87.129 253 121.561 253c50.594 0 93.48 35.024 105.586 82h20.409c-9.132-18.739-23.077-40.212-38.323-57.889c-9.33-10.819-19.063-20.19-27.945-26.601c-8.881-6.412-16.88-9.51-21.726-9.51zm217 .059V351h32.15c9.085-30.155 26.196-50.771 49.125-61.193c12.31-5.596 25.987-8.305 40.736-8.578c11.399-.212 23.445 1.049 35.989 3.54v-36.49c-11.495-1.781-25.084-3.178-39.633-4.203c-40.207-2.831-86.16-3-118.367-3.017m176 10.814V271h14v-13.41c-3.978-2.698-9.906-4.606-14-5.717M222.7 265.168l.164.186c19.996 23.183 37.843 51.59 47.086 75.386l4.762 12.26h-44.53c.247 2.97.38 5.97.38 9c0 7.178-.713 14.198-2.057 21h56.057V272.055zM121.562 271c-50.081 0-91 40.92-91 91s40.919 91 91 91c50.08 0 91-40.92 91-91s-40.92-91-91-91m357 18v14h14v-14zm-357 4c38.16 0 69 30.84 69 69s-30.84 69-69 69c-38.161 0-69-30.84-69-69s30.839-69 69-69m307.603 6.27c-12.894.164-27.37 2.264-37.879 6.923c-16.839 7.654-29.674 21.545-37.691 44.807h10.57c13.936-22.718 39.012-38 67.397-38a78 78 0 0 1 29 5.6v-15.448c-11.185-2.416-21.683-3.723-31.397-3.882M121.562 311c-28.588 0-51 22.413-51 51s22.412 51 51 51c28.587 0 51-22.413 51-51s-22.413-51-51-51m357 10v7.67a80.3 80.3 0 0 1 14 13.357V321zm-47 10c-33.493 0-61 27.508-61 61s27.507 61 61 61s61-27.508 61-61s-27.508-61-61-61m0 22c21.516 0 39 17.484 39 39s-17.484 39-39 39c-21.517 0-39-17.484-39-39s17.483-39 39-39m-129 16v15.377l50.01 8.334c-.003-.237-.01-.473-.01-.711c0-7.988 1.219-15.71 3.464-23zm129 2c-12.095 0-21 8.905-21 21s8.905 21 21 21c12.094 0 21-8.905 21-21s-8.906-21-21-21"],"wheat":["M98.344 16.688C79.692 43.785 68.498 69.01 65.5 89.56l23.938 39.157l28.624-33.47c.868-21.213-5.49-48.677-19.718-78.563zM472.5 19.625C444.04 36.055 423.112 54 411.562 71.25l4.75 45.688L456.563 99c9.89-18.777 15.938-46.29 15.938-79.375zm-91.75 27.28c-10.153 21.036-16.8 40.84-20.156 58.314l18.375 57.686l19.78-34.25l-6.5-62.22h.03a277 277 0 0 0-11.53-19.53zM27.25 80.782c-.125 23.364 2.393 44.102 6.875 61.314L75.5 186.25l3.125-39.406L46 93.47l.03-.032a280 280 0 0 0-18.78-12.657zm132.844 10.532c-8.415 3.504-16.29 7.213-23.594 11.094l-39.25 45.97l-3.094 39.374l50.438-39.094c6.712-15.904 12.09-35.263 15.5-57.344m177.22 21.626c-24.024 58.09-16.16 97.86 7.873 108.5l21.157-36.625l-19.594-61.438a274 274 0 0 0-9.438-10.438zm146.03.218c-4.55-.028-8.97.084-13.28.28L414.935 138l-19.78 34.28l62.343-13.655c12.897-11.47 26.09-26.626 38.656-45.094c-4.358-.216-8.64-.348-12.812-.374zm-226.094 8.72c-23.24 23.238-38.832 46.003-45.53 65.655l16.436 42.907l34.22-27.75c4.695-20.704 3.436-48.856-5.126-80.812M16.406 159.06c3.28 62.77 27.482 95.31 53.75 94.594l3.344-42.22l-44.063-47a279 279 0 0 0-13.03-5.374zm143.22 11.375a272 272 0 0 0-18.5 4.563l-48.97 37.938l-3.312 41.75c26.492 7.51 57.16-20.567 70.78-84.25zm16.06 1.563c-4.36 22.935-5.65 43.762-4.374 61.5l32.688 51l10.22-38.188l-22.407-58.437h.03a277 277 0 0 0-16.155-15.875zm267.408 8.938l-60.563 13.218l-20.936 36.25c20.682 18.195 60.438 6.035 100.125-45.625a275 275 0 0 0-18.626-3.843m-138.688 25.53c-8.912 1.92-17.304 4.16-25.187 6.657l-46.97 38.03l-10.22 38.19l56.69-29.283c9.493-14.424 18.323-32.49 25.686-53.593zm155.125 25.063c-25.85 20.324-44.046 41.06-53.03 59.782l11.22 44.532l37.28-23.47c7.126-19.99 9.236-48.088 4.53-80.843zm-123.342 8.595c-34.435 77.573-59.394 159.06-62.97 253.03h18.72c3.558-90.792 27.573-169.428 61.312-245.436l-17.063-7.595zm-185.375 6.906c-8.173 62.347 9.714 98.713 35.687 102.75l10.97-40.874l-34.814-54.25a279 279 0 0 0-11.844-7.625zm221.75 24.532c-7.053 22.243-10.817 42.77-11.657 60.532l26.406 54.594L402 349.967l-15.28-60.687h.06c-4.3-5.848-9.033-11.76-14.217-17.717zm-302.47 1.532c-8.664 74.584-8.13 147.835 12.188 220.062h19.44c-20.877-70.772-21.764-143.02-13.064-217.906l-18.562-2.156zm219.47 11.094c-6.613.16-12.953.54-19.032 1.125L215.5 313.78l-10.844 40.408c24.69 12.23 59.938-9.82 84.906-70zm206.718 36.937c-9.072.844-17.664 2.052-25.78 3.594l-51.156 32.217l-14.688 36.657l59.75-22.313c11.14-13.193 22.055-30.075 31.875-50.155zm-157.31 22c-15.528 60.938-2.096 99.19 23.217 106.28l15.72-39.28l-28.094-58.03c-3.43-3-7.053-5.985-10.844-8.97zM183.25 368.72c-12.674 41.233-22.26 82.547-26.844 124.436h18.813c4.507-39.722 13.69-79.23 25.905-118.97l-17.875-5.467zm270 26.655l-58 21.688l-15.563 38.875c23.056 15.098 60.673-2.606 92.625-59.407a273 273 0 0 0-19.062-1.155zM356.5 469.03c-1.874 7.713-3.185 15.757-3.656 24.126h18.687c.45-6.686 1.55-13.206 3.126-19.687l-18.156-4.44z"],"church":["m163.5 22.754l-68.178 170.16h136.356zm-73.328 186.16v280.332H131.5v-72c20.034-22.093 41.16-25.61 64 0v72h40V208.914zm33.328 16.332h16v32h-16zm32 0h16v32h-16zm32 0h16v32h-16zm64 47.715v216.286h48V324.264a1197 1197 0 0 0-26.64-29.56c-7.4-7.93-15.062-15.85-21.22-21.622c-.055-.052-.084-.07-.14-.12zm-177.328 1.267c-5.95 5.658-13.084 13.03-20.033 20.476a1201 1201 0 0 0-26.64 29.56v164.983h46.672v-215.02zm89.328 7.35c30.933 0 56.186 24.12 56.186 53.67c0 29.547-25.253 53.67-56.186 53.67s-56.186-24.123-56.186-53.67c0-29.55 25.253-53.67 56.186-53.67m-9 16.614a40.6 40.6 0 0 0-13.172 5.415l13.172 12.957v-18.37zm18 0v19.847l15.14-13.088c-4.407-3.203-9.544-5.536-15.14-6.76zm-42.61 16.605a36.85 36.85 0 0 0-5.53 13.45h19.2zm68.485 2.025l-13.217 11.426h17.48a36.7 36.7 0 0 0-4.263-11.426M315.5 330.246v30h156.27l-30-30zm-190.135 16a37 37 0 0 0 4.176 8.932l10.33-8.932h-14.505zm59.31 0l11.278 11.096a37.1 37.1 0 0 0 5.682-11.096zM154.5 354.75l-13.662 11.813a40.5 40.5 0 0 0 13.662 5.738zm18 1.965V372.3a40.6 40.6 0 0 0 11.414-4.357zm143 21.53v110h169v-110zm25 23h18v32h-18zm32 0h18v32h-18zm32 0h18v32h-18zm32 0h18v32h-18z"],"dove":["M38.643 17.275L32.215 59.47c20.354 23.085 48.127 40.682 79.195 56c-29.677-4.055-58.635-12.142-84.64-24.868c-.292 8.613-.584 26.252.896 35.58c23.024 8.994 48.88 14.026 75.95 16.728c-23.698 5.377-47.716 7.58-71.425 6.95c2.665 9.36 7.325 22.24 11.26 31.675c22.547-1.977 45.912-7.504 69.36-15.47c-18.785 14.27-39.05 26.146-60.185 35.322l28.877 30.056l17.144-9.898l-5.978 22.312c6.788 6.61 20.498 15.434 27.56 20.623l13.268-11.662l-.338 20.2c19.91 13.99 41.056 12.083 61.15 1.718c-.804 6.438-1.308 13.29-1.482 20.56C132.47 314.7 66.666 320.958 70.59 348.222l34.553 6.947l-34.108 18.04c1.503 7.398 3.84 15.003 7.73 22.677L120.1 379.56l-27.93 36.666c4.726 6.13 14.61 14.823 20.537 20.515l39.47-46.24l-17.962 63.475c6.238 4.326 19.387 9.33 26.273 12.87l43.313-71.076l-14.138 80.248c17.225 3.487 20.708 4.81 39.82 3.19l18.186-75.66l20.297 71.852c7.333-2.51 23.21-9.526 29.976-12.664l-11.794-59.3l35.372 45.14c7.232-5.076 18.943-11.587 24.316-17.328l-17.994-37.326l31.973 18.19c25.568-17.19-44.333-57.458-86.944-100.22c6.416-8.725 11.636-17.086 15.786-25.042c19.45 27.668 44.75 39.74 75.84 29.93l-1.176-21.815l16.002 14.943c7.52-4.34 15.072-10.137 22.48-16.166l-6.99-19.133l18.694 8.745c12.732-6.638 22.917-17.1 33.08-27.59c-16.19-12.562-32.92-27.903-47.49-40.242c17.74 9.162 38.718 17.52 56.892 23.95c4.27-7.49 12.045-21.063 15.463-28.7c-19.626-4.04-39.435-11.263-58.413-20.58c23.383 2.56 45.728 3.05 66.367-1.138c2.805-8.642 9.82-22.678 11.123-30.996c-23.616 6.897-49.242 8.78-74.923 7.03c28.832-9.016 55.294-21.066 75.56-39.81L485.69 93c-84.44 76.087-173.95 30.858-210.133 83.916a34.9 34.9 0 0 0-14.932-.56c-14.7-80.695-139.033-53.424-221.982-159.083zM293 226.155l-9.643 45.806l-23.623-44.347c10.196 4.382 20.545 8.023 33.266-1.457z"],"lighthouse":["m136 40.938l-88 44V184h176V84.937l-88-44zM480 48l-240 80v32l240 64zM64 96h31.406l.313 64H64zm47.406 0h48l.313 64h-48l-.314-64zm64 0H208v64h-32.28zM79.312 201L19.094 487h233.812l-.094-.438l.125.094c7.327-10.582 26.22-22.905 46.032-28.22c10.19 18.728 29.766 30.564 53.03 30.564h4.125l2.688-3.125c11.347-13.123 19.005-24.272 35.843-27.906C404.94 477.692 426.263 489 448 489h5.25l2.594-4.563c8.78-15.503 11.158-17.993 28.844-28.75l-9.375-15.375c-16.44 10-24.038 17.37-32.063 30.344c-15.508-1.633-29.613-11.073-34.75-25.656l-2.344-6.625l-7 .656c-26.106 2.45-39.755 18.452-51.062 31.72c-17.555-1.233-29.83-10.616-35.688-25.97l-2.656-6.967l-7.375 1.343c-20.77 3.78-40.482 13.32-54.094 25.813L192.688 201H79.313zM87 256h18v48H87zm80 128h18v48h-18z"],"sunflower":["M274 26.5c-10.161 19.207-21.438 38.715-28.715 58.063c-8.69 23.102-11.63 44.996-1.693 67.173c13.223-1.447 27.547-.183 39.744 2.809c12.33-23.057 14.079-46.848 9.973-70.748C289.933 64.15 282.524 44.657 274 26.5M138.518 47.807c4.509 17.9 8.552 37.348 13.855 56.334c8.076 28.912 19.233 55.27 37.055 70.73a104.9 104.9 0 0 1 37.006-19.625c-6.189-20.148-23.477-43.439-44.252-65.334c-14.327-15.099-29.39-29.04-43.664-42.105m234.304 32.525c-17.615 14.32-33.925 25.364-46.11 36.711c-13.703 12.762-22.372 25.14-24.421 44.736a105.6 105.6 0 0 1 31.793 24.114c16.86-14.798 25.494-31.17 30.734-50.211c4.5-16.351 6.28-35.29 8.004-55.35M60.547 131.234c8.7 18.074 19.14 36.126 32.246 51.147c15.944 18.273 35.498 31.934 61.164 36.928c8.262-10.316 15.239-23.396 23.03-32.37c-10.91-21.855-29.799-33.447-53.284-41.32c-19.598-6.57-41.846-10.14-63.156-14.385m419.176 29.586c-18.258 2.726-38.008 4.836-57.424 8.244c-30.068 5.28-57.828 13.983-74.904 30.739l16.084 38.074c20.79-3.984 45.954-19.028 70.046-37.748c16.436-12.771 31.79-26.39 46.198-39.309M256 169c-48.155 0-87 38.845-87 87s38.845 87 87 87s87-38.845 87-87s-38.845-87-87-87m0 12.201c41.204 0 74.799 33.595 74.799 74.799S297.204 330.799 256 330.799S181.201 297.204 181.201 256s33.595-74.799 74.799-74.799m15.777 8.682l-4.222 17.496l14.402 3.476l4.223-17.496zm-40.351 8.687v18h18.873v-18zm-27.647 18.883l-8.94 15.395l15.567 9.039l8.94-15.395zm92.41 3.002l-16.884 1.49l1.582 17.932l16.884-1.49zm-39.587 9.732l-15.825 10.12l9.7 15.164l15.824-10.12zm-126.334 2.766c-19.262.194-39.851 5.321-54.51 11.799c-15.367 7.173-30.94 18.094-47.332 29.785c22.322 4.13 41.304 9.39 57.842 11.313c20.545 2.387 46.184-1.584 64.468-16.21l-1.918-35.103c-5.857-1.164-12.13-1.648-18.55-1.584m178.664 13.879l-6.383 16.828l14.4 5.463l6.383-16.828zm-100.077 2.397l-.546 17.992l16.388.498l.547-17.992zm172.834 4.457c-6.146.068-12.51.747-19.367 2.08c-1.959 15.376-6.896 31.081-9.855 43.84c18.294 14.066 38.106 17.06 61.488 14.693c20.415-2.067 43.486-8.631 67.697-15.301c-15.874-13.122-32.566-25.334-50.322-33.695c-17.507-7.256-31.706-11.345-47.02-11.61a93 93 0 0 0-2.62-.008zm-100.263 11.869l-20.362.498l.442 17.996l20.361-.498zM215.809 280.8l-4.52 17.424l18.676 4.177l4.52-17.424zm86.115.584l-12.912 9.931l10.972 14.27l12.912-9.932zm-145.2 15.838c-23.384 1.195-36.822 10.464-50.605 25.886c-11.52 12.892-28.695 33.236-43.455 51.936c21.769-.505 47.299-4.865 64.227-9.998c19.952-6.05 36.586-16.937 51.19-38.754c-8.307-10.52-13.16-18.75-21.356-29.07zm110.77 5.351l-15.892.496l.562 17.993l15.893-.497zm72.1 16.877c-5.326 12.205-30.778 23.962-35.227 31.528c27.547 39.306 81.094 54.027 126.317 56.8c-13.04-18.243-26.832-38.452-42.409-55.164c-14.764-15.84-30.642-28.043-48.681-33.164m-146.858 20.285c-13.155 15.84-23.681 41.258-31.543 68.727c-5.727 20.01-10.082 40.067-14.084 59c13.128-12.977 27.824-26.34 41.483-40.553c21.13-21.987 38.386-45.374 42.303-68.953a104.7 104.7 0 0 1-38.159-18.22zm97.137 21.35l-43.373 3.172c-7.303 45.857 19.494 90.883 47.504 119.898c11.935-41.049 20.331-92.31-4.131-123.07"],"palm-tree":["M179.125 20.625c-28.052.12-54.046 5.813-66.72 9.78c0 0 114.968 19.51 124.532 98.876C149.573 3.32 54.28 155.657 54.28 155.657c19.868-5.212 76.76-20.682 114.75-14.156c25.992 4.465 51.33 28.03 50.236 27.733c-61.943 15.24-160.35 290.92-143.64 313.308c14.9 17.12 29.816 11.28 44.718 2.595c7.376-58.425 64.938-314.765 135.375-294.072c.01.003.02-.003.03 0c5.93 2.03 11.54 5.59 11.844 11.03c.58 10.363-6.11 27.3-4.53 39.063c3.662 27.296 9.007 36.79 16.78 46.313c18.564-10.435 36.326-48.057 40-67.564c16.634 7.284 43.373 24.155 65.187 86.813c11.404-58.716-5.042-105.03-59.03-125.595c23.38-10.105 125.142 41.03 137.563 69.53C475.648 199.264 390.167 136.378 319 139.72c13.644-3.56 28.638.6 42.906-9.907c19.146-14.098 41.474-26.24 62.28-39.282c-69.972-30.435-134.545-15.407-139.092 16.095c-3.573-69.916-57.83-86.204-105.97-86z"],"coffee-mug":["M221.97 54.406c-40.375 0-77.013 8.01-104.345 21.563C90.293 89.52 70.937 109.51 70.937 134c0 2.57.213 5.094.626 7.563l-.032 5.875c-.555 82.898 16.25 164.612 14.97 244.718c-.372 23.295 14.294 43.908 38 57.594s56.797 21.5 97.125 21.5c40.357 0 71.338-8.024 92.906-22.03c21.57-14.008 33.408-34.712 33.408-56.908c0-3.17.054-6.345.125-9.53c42.143-1.114 75.316-23.45 97.125-52.563c22.235-29.684 34.027-66.306 34.687-99.626s-9.983-66.91-39.156-80.594c-14.588-6.842-30.593-6.573-49.25-1.125c-6.16 1.798-12.548 4.25-19.126 7.375c.07-2.93.125-5.86.125-8.75v-6.72c.33-2.214.5-4.484.5-6.78c0-24.49-19.357-44.478-46.69-58.03c-27.33-13.554-63.937-21.564-104.31-21.564zm0 18.688c37.87 0 72.087 7.752 96.03 19.625c23.943 11.87 36.28 26.974 36.28 41.28s-12.337 29.44-36.28 41.313c-23.943 11.87-58.16 19.593-96.03 19.593s-72.09-7.722-96.032-19.594c-23.943-11.87-36.313-27.006-36.313-41.312s12.37-29.41 36.313-41.28c23.942-11.874 58.16-19.626 96.03-19.626zm-69.657 39.03c-23.19 6.707-37.907 16.684-37.907 27.814c0 20.193 48.398 36.562 108.094 36.562s108.063-16.37 108.063-36.563c0-10.264-12.52-19.546-32.657-26.187c5.266 4.105 8.22 8.692 8.22 13.563c0 17.186-36.765 31.124-82.126 31.124c-45.36 0-82.125-13.938-82.125-31.125c0-5.518 3.788-10.693 10.438-15.187zm263.312 68.282c4.34-.023 7.825.793 10.53 2.063c10.826 5.076 18.406 22.81 17.908 48.124c-.5 25.313-9.714 55.51-26.844 78.375c-16.296 21.75-38.106 36.352-67.126 37.905c4.352-49.843 14.23-100.49 19.28-147.844c20.724-13.842 35.894-18.567 46.25-18.624z"],"open-book":["M149.688 85.625c-1.234.005-2.465.033-3.72.063c-33.913.806-75.48 10.704-127.25 33.718V362.78c60.77-28.82 106.718-37.067 144.22-33.092c33.502 3.55 59.685 16.66 83.562 31.187v-242.97c-23.217-17.744-50.195-30.04-85.97-32a185 185 0 0 0-10.843-.28zm211.968 0c-3.7-.016-7.322.088-10.844.28c-35.773 1.96-62.75 14.256-85.968 32v242.97c23.876-14.527 50.06-27.637 83.562-31.188c37.502-3.974 83.45 4.272 144.22 33.094V119.407c-51.77-23.014-93.337-32.912-127.25-33.72c-1.255-.028-2.486-.056-3.72-.06zm5.72 261.78c-1.038-.002-2.074.017-3.095.033c-4.808.075-9.43.37-13.905.843c-33.932 3.597-59.603 17.976-85.53 34.44v.28c-6.554-1.99-13.02-2.37-19.408-.97c-25.566-16.177-51.003-30.202-84.468-33.75c-5.595-.592-11.44-.883-17.564-.842c-32.04.213-71.833 9.778-124.687 35.937v42.53c60.77-28.823 106.714-37.067 144.218-33.092c18.545 1.965 34.837 6.845 49.75 13.28c-4.682 6.064-9.308 13.268-13.875 21.688h117.156c-5.93-8.22-11.798-15.414-17.626-21.56c14.996-6.503 31.39-11.43 50.062-13.408c37.503-3.974 83.448 4.27 144.22 33.094v-42.53c-53.16-26.31-93.115-35.863-125.25-35.97z"],"butterfly":["m222.97 43.094l-17.72 5.937c18.246 54.362 27.075 112.164 24.406 174.47l-.875 20.5l16.032-12.78c47.213-37.597 81.827-86.216 102.282-146.095l-17.688-6.063c-17.04 49.88-44.08 90.906-80.656 124.22c.156-56.652-8.915-109.937-25.78-160.188zM53.812 51.22C51.09 160.79 110.03 244.245 208.75 273c2.573-110.1-55.144-193.608-154.938-221.78m335.156 150.374c-58.436-.03-115.656 25.943-163.5 76.094c90.775 49.848 192.148 32.407 268.217-47.563c-34.172-19.135-69.658-28.513-104.718-28.53zM136.936 277.03c-52.45.582-94.1 32.36-116.687 91.25c82.336 33.03 151.56 4.26 182.72-77.374c-23.333-9.574-45.51-14.102-66.032-13.875zm81.97 19.47c-37.76 80.056-8.793 149.03 75.343 183.094c37.786-80.46 9.994-149.316-75.344-183.094z"],"chess-king":["M405.995 477.15h-300v-60h300zm-10.3-107.13h-279.4a96.9 96.9 0 0 1 6.65 31.12h266.1a96.9 96.9 0 0 1 6.65-31.12m-139.7-241.06a35.76 35.76 0 0 0-35.76 35.76c0 50.16 35.76 99.34 35.76 99.34s35.76-49.18 35.76-99.34a35.76 35.76 0 0 0-35.76-35.76m8-15.38V94.24h18.36v-16h-18.36V54.85h-16v23.39h-18.36v16h18.36v19.38a51.9 51.9 0 0 1 16-.04m81.64 51.36a98.7 98.7 0 0 0-38.13 7.61c-3.23 51.75-37.07 98.85-38.58 100.93l-4.93 6.76V354h140c16.57-26.15 40.78-42.41 40.78-90a99.13 99.13 0 0 0-99.14-99.07zm-141.16 7.61a99.16 99.16 0 0 0-137.25 91.51c0 47.55 24.21 63.82 40.78 90h139.99v-73.82l-4.94-6.79c-1.51-2.05-35.34-49.15-38.58-100.9"],"deer":["m139.3 20.25l-16.1 4.5c9.4 33.5 22.3 51.1 37 60.3c14.9 9.4 32.1 10.2 50.9 8.5c25-2.3 53.2-9.6 82 1.1c7.8 3.5 16 7.95 24.7 13.85c4.6-1.4 8.6-3.2 12.6-4.5c0 0 3.2-10.25-2-23.35c-4.5-11.5-15.7-26-44-36.2l-5.6 15.6c17.4 6.4 26.8 14.3 31.6 21.8c.7 1.1 1.2 2.1 1.7 3.1c-3.8-2-7.7-3.8-11.5-5.2c-28.1-13-50.6-13.8-68.6-15.8c-9.6-1-17.7-2.2-24.4-7c-6.7-4.9-11.7-13.4-16-28.2l-16 4.7c5.7 19.6 13.3 30.4 22.2 36.9c4 2.9 8.3 5 12.9 6.5c-15.8.85-30.7.67-41.7-5.9c-12.2-7.7-21.9-22.9-29.7-50.7m89.5 3.6c-.9 11.2 1.1 20.3 4.4 27.7c7.7.96 14.4 1.1 21.4 2.3c-5.4-6-10.2-15.2-9.2-28.8zm120.3 13.5l-10.9 12.5c8.2 7.2 10.5 15.8 10.5 23.1c-4.4-3.92-8.4-6.53-13.1-8.9c7.2 8.42 8.2 23.36 8.7 31.4l15.5 1.7s17.6-35.2-10.7-59.8m-80.7 69.35c-17.5 2-26.8-2.6-32.4 13.8c0 0 18.8 27.9 68.9 27.2c-2.8 11.4-1.5 19.8-1.5 29.9c0 33.6-27 62.9-86.5 62.9c-30.2 0-66.9 5.4-94.9 20.5c-19.9 10.7-35.47 26.2-42.36 47.7l7.81 10.9l14.95.2v61.7l-18.24 28.3l5.24 82h17.3l1.5-66c8.6-5 28.3-18 45.1-38c22.8-26.9 40.3-66 19.7-114.4l15.4-6.5c16.9 39.7 11 74.1-3.8 101.8c28.3-.9 52.6-2.7 73.2-6.1l-4.7-56.3l16.6-1.4l15.8 186.9h17.2l2.9-121.7c13.7-5.8 44.9-27.1 59.5-101.1c1.8-9 2.8-16.6 3.3-23.1c2.3-16.5 3.6-35.1 4-56.3l-24.5-7.7h75.3l7.3-16.5c-7.1.3-15.6-3.4-15.6-3.4l1.7-8h15.8l-85.5-44.3c-9.5 3.6-19.5 8.3-26.5 14c-5.6-4-25-16.5-52-17m95.5 226.6c-9.7 18.1-20.1 31.6-29.1 41.2l47.1 20.8l-20.9 47.5l15 7l33.4-64.8l-44.3-37.4c-.4-2.3-.9-6.8-1.2-14.3m-153.8 50.8c-11.3.7-23.3 1.2-36.1 1.4c-8.7 11.5-18.7 22.6-29.1 31.2l8.7 75h17.1v-65c7.3-6 24.9-21.3 39.4-42.6"]};
+function ico(x,n,cx,by,h,fill,flip){const s=h/512;x.save();x.translate(cx,by);x.scale(flip?-s:s,s);x.translate(-256,-512);x.fillStyle=fill;(ICONS[n]||[]).forEach(d=>x.fill(new Path2D(d)));x.restore()}
+function sky(x,w,h,stops,to){x.fillStyle=lg(x,0,h*(to||1),stops);x.fillRect(0,0,w,h)}
+function dots(x,w,h,r,n,col,y0,y1,rmin,rmax,blur){x.save();if(blur){x.shadowColor=col;x.shadowBlur=blur}x.fillStyle=col;for(let i=0;i<n;i++){x.globalAlpha=.25+r()*.75;x.beginPath();x.arc(r()*w,h*(y0+r()*(y1-y0)),rmin+r()*(rmax-rmin),0,7);x.fill()}x.restore()}
+function smoke(x,w,h,r,n,col,y0,y1,size){x.save();for(let i=0;i<n;i++){const cx=r()*w,cy=h*(y0+r()*(y1-y0)),rr=size*(.5+r());const g=x.createRadialGradient(cx,cy,0,cx,cy,rr);g.addColorStop(0,col);g.addColorStop(1,col.replace(/[\d.]+\)$/,'0)'));x.fillStyle=g;x.fillRect(cx-rr,cy-rr,rr*2,rr*2)}x.restore()}
+function rays(x,cx,cy,len,n,col,r){x.save();x.fillStyle=col;for(let i=0;i<n;i++){const a=-Math.PI*(i+.5)/n,da=.03+r()*.04;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a-da)*len,cy+Math.sin(a-da)*len);x.lineTo(cx+Math.cos(a+da)*len,cy+Math.sin(a+da)*len);x.closePath();x.fill()}x.restore()}
+function spot(x,w,h,cx,col){x.save();const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,col);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.beginPath();x.moveTo(cx-w*.08,0);x.lineTo(cx+w*.08,0);x.lineTo(cx+w*.55,h);x.lineTo(cx-w*.55,h);x.closePath();x.fill();x.restore()}
+function rim(x,c,b){x.shadowColor=c;x.shadowBlur=b}
+const M=(w,h)=>Math.min(w,h*.62);
+Object.assign(SCENES,{
+esparta(x,w,h,r){sky(x,w,h,['#140806','#3d130a','#a3361a','#ee7a2c'],.8);glow(x,w*.5,h*.76,h*.4,'rgba(255,130,50,.55)');smoke(x,w,h,r,26,'rgba(20,8,6,.55)',.1,.6,h*.12);
+ x.fillStyle='#1d0905';ridge(x,w,h,r,h*.79,h*.012,6);for(let i=0;i<14;i++)ico(x,'spartan',w*(i/13),h*.8,h*(.08+r()*.03),'#260c06',i%2);
+ x.fillStyle='#090403';ridge(x,w,h,r,h*.86,h*.015,6);x.save();rim(x,'rgba(255,120,40,.9)',h*.02);ico(x,'spartan',w*.6,h*.9,M(w,h)*.85,'#090403');x.restore();dots(x,w,h,r,160,'#ffb25a',.15,.95,.8,2.6,8)},
+elmo(x,w,h,r){const g=x.createRadialGradient(w*.5,h*.62,0,w*.5,h*.62,h*.7);g.addColorStop(0,'#3a2c22');g.addColorStop(1,'#070505');x.fillStyle=g;x.fillRect(0,0,w,h);smoke(x,w,h,r,22,'rgba(160,140,120,.10)',.2,.9,h*.14);
+ const m=x.createLinearGradient(0,h*.5,0,h);m.addColorStop(0,'#e9c27a');m.addColorStop(.45,'#9a6b2c');m.addColorStop(1,'#2a1a0a');x.save();rim(x,'rgba(255,190,110,.55)',h*.03);ico(x,'spartan-helmet',w*.5,h*.97,M(w,h)*.95,m);x.restore();dots(x,w,h,r,70,'#ffcf86',.1,.95,.6,2,6)},
+cavaleiro(x,w,h,r){sky(x,w,h,['#141a33','#5c3550','#d9774f','#f5b56c'],.75);glow(x,w*.7,h*.66,h*.3,'rgba(255,190,120,.8)');x.fillStyle='#fff0c8';x.beginPath();x.arc(w*.7,h*.66,h*.04,0,7);x.fill();
+ [['#6a3a4a',.66],['#3f2234',.72]].forEach(([c,b])=>{x.fillStyle=c;ridge(x,w,h,r,h*b,h*.04,5)});x.fillStyle='#120a10';x.beginPath();x.moveTo(0,h);x.lineTo(0,h*.84);x.quadraticCurveTo(w*.45,h*.74,w,h*.86);x.lineTo(w,h);x.fill();
+ x.save();rim(x,'rgba(255,170,110,.8)',h*.012);ico(x,'mounted-knight',w*.46,h*.79,M(w,h)*.5,'#120a10');x.restore();dots(x,w,h,r,60,'rgba(255,220,170,.8)',.6,.95,.6,1.6,0)},
+coliseu(x,w,h,r){sky(x,w,h,['#22183a','#7b3f4c','#e08a4c','#f6c27a'],.7);glow(x,w*.5,h*.68,h*.35,'rgba(255,200,130,.7)');
+ const top=h*.5,base=h*.8,W=w*1.25,L0=(w-W)/2;x.fillStyle='#4a2c1c';x.beginPath();x.moveTo(L0,base);for(let i=0;i<=40;i++){const t=i/40,ruin=t>.62?(h*.09*Math.min(1,(t-.62)*5))*(.7+r()*.3):0;x.lineTo(L0+W*t,top+ruin+r()*h*.006)}x.lineTo(L0+W,base);x.closePath();x.fill();
+ for(let row=0;row<3;row++){const y0=top+row*(base-top)/3+h*.012,ah=(base-top)/3*.7,n=14;for(let i=0;i<n;i++){const ax=L0+W*(i+.5)/n,aw=W/n*.55;if(row===0&&i/n>.6&&r()>.4)continue;x.fillStyle=row===2?'#1a0e08':'rgba(246,194,122,.85)';x.beginPath();x.moveTo(ax-aw/2,y0+ah);x.lineTo(ax-aw/2,y0+aw/2);x.arc(ax,y0+aw/2,aw/2,Math.PI,0);x.lineTo(ax+aw/2,y0+ah);x.fill()}x.fillStyle='#2e1a10';x.fillRect(L0,y0-h*.008,W,h*.008)}
+ x.fillStyle=lg(x,base,h,['#a8723f','#5a3820']);x.fillRect(0,base,w,h-base);x.save();rim(x,'rgba(255,190,120,.7)',h*.01);ico(x,'spartan',w*.3,h*.97,M(w,h)*.42,'#140a06');ico(x,'spartan',w*.72,h*.96,M(w,h)*.38,'#140a06',1);x.restore();smoke(x,w,h,r,14,'rgba(200,150,100,.18)',.8,1,h*.08)},
+batalha(x,w,h,r){sky(x,w,h,['#1c1c1f','#4a3d35','#9a5a35','#c98a4f'],.8);smoke(x,w,h,r,40,'rgba(30,26,24,.5)',0,.7,h*.15);glow(x,w*.3,h*.7,h*.25,'rgba(255,150,70,.5)');
+ x.strokeStyle='rgba(20,16,14,.7)';x.lineWidth=Math.max(1,h*.002);for(let i=0;i<40;i++){const ax=r()*w,ay=r()*h*.45;x.beginPath();x.moveTo(ax,ay);x.lineTo(ax+h*.03,ay+h*.02);x.stroke()}
+ x.fillStyle='#2a201c';ridge(x,w,h,r,h*.78,h*.015,6);for(let i=0;i<22;i++)ico(x,'spartan',w*(i/21)+(r()-.5)*w*.03,h*.8,h*(.07+r()*.04),'#1d1512',r()>.5);
+ x.fillStyle='#0d0a09';ridge(x,w,h,r,h*.88,h*.012,6);for(let i=0;i<8;i++)ico(x,'spartan',w*(i/7)+(r()-.5)*w*.05,h*.92+r()*h*.02,h*(.16+r()*.05),'#0d0a09',i%2);
+ for(let i=0;i<3;i++){const fx=w*(.2+i*.3),fy=h*(.62+r()*.06);x.fillStyle='#0d0a09';x.fillRect(fx,fy,h*.004,h*.28);x.fillStyle=['#7a1d14','#5a1410','#8a2a18'][i];x.beginPath();x.moveTo(fx,fy);x.lineTo(fx+h*.07,fy+h*.02);x.lineTo(fx,fy+h*.045);x.fill()}dots(x,w,h,r,90,'#ffa452',.3,.95,.6,2,6)},
+academia(x,w,h,r){x.fillStyle=lg(x,0,h,['#1f2024','#16171a','#0c0c0e']);x.fillRect(0,0,w,h);dots(x,w,h,r,900,'rgba(255,255,255,.05)',0,.8,.5,1.4,0);
+ x.fillStyle='rgba(255,255,255,.035)';for(let i=1;i<6;i++)x.fillRect(0,h*.8*i/6,w,2);spot(x,w,h*.95,w*.5,'rgba(255,236,200,.22)');
+ x.fillStyle=lg(x,h*.82,h,['#26262a','#0a0a0b']);x.fillRect(0,h*.82,w,h*.18);x.fillStyle='rgba(255,236,200,.12)';x.beginPath();x.ellipse(w*.5,h*.84,w*.35,h*.025,0,0,7);x.fill();
+ x.save();rim(x,'rgba(255,220,170,.55)',h*.02);ico(x,'weight-lifting-up',w*.5,h*.86,M(w,h)*.8,'#050506');x.restore();dots(x,w,h,r,120,'rgba(255,250,240,.6)',.05,.8,.5,1.8,0)},
+ringue(x,w,h,r){const g=x.createRadialGradient(w*.5,h*.35,0,w*.5,h*.4,h*.8);g.addColorStop(0,'#5a1414');g.addColorStop(1,'#0c0303');x.fillStyle=g;x.fillRect(0,0,w,h);spot(x,w,h,w*.5,'rgba(255,220,200,.18)');
+ x.strokeStyle='rgba(230,60,50,.9)';for(let i=0;i<3;i++){x.lineWidth=h*.006;const y=h*(.66+i*.06);x.beginPath();x.moveTo(0,y+h*.04);x.lineTo(w,y-h*.01);x.stroke()}
+ x.fillStyle='#1a1a1c';x.fillRect(w*.06,h*.6,w*.035,h*.4);x.fillRect(w*.9,h*.58,w*.035,h*.42);
+ x.save();rim(x,'rgba(255,120,100,.6)',h*.015);ico(x,'punching-bag',w*.52,h*.9,M(w,h)*.8,'#060606');x.restore();dots(x,w,h,r,80,'rgba(255,240,230,.5)',.05,.6,.5,1.5,0)},
+corrida(x,w,h,r){sky(x,w,h,['#1b2c4c','#8a5a6a','#f0956a','#ffd690'],.7);glow(x,w*.5,h*.62,h*.3,'rgba(255,220,150,.9)');x.fillStyle='#fff4d6';x.beginPath();x.arc(w*.5,h*.62,h*.05,Math.PI,0);x.fill();
+ x.fillStyle='#3b2a3a';ridge(x,w,h,r,h*.6,h*.01,6);x.fillStyle='#1a1418';x.fillRect(0,h*.62,w,h*.38);x.fillStyle='#2c2428';x.beginPath();x.moveTo(w*.47,h*.62);x.lineTo(w*.53,h*.62);x.lineTo(w*1.1,h);x.lineTo(-w*.1,h);x.fill();
+ x.fillStyle='rgba(255,220,150,.8)';for(let i=0;i<10;i++){const t=i/10,t2=t+.04;x.beginPath();x.moveTo(w*.5-w*.004*(1+t*20),h*(.62+t*t*.38));x.lineTo(w*.5+w*.004*(1+t*20),h*(.62+t*t*.38));x.lineTo(w*.5+w*.004*(1+t2*20),h*(.62+t2*t2*.38));x.lineTo(w*.5-w*.004*(1+t2*20),h*(.62+t2*t2*.38));x.fill()}
+ x.save();rim(x,'rgba(255,200,140,.8)',h*.012);ico(x,'run',w*.48,h*.86,M(w,h)*.42,'#0d0a0c');x.restore()},
+escalada(x,w,h,r){sky(x,w,h,['#5f86a8','#a9c2d6','#e9eef2']);[['#9fb2c4',.5],['#7f95aa',.6]].forEach(([c,b])=>{x.fillStyle=c;ridge(x,w,h,r,h*b,h*.06,5)});smoke(x,w,h,r,12,'rgba(255,255,255,.35)',.45,.7,h*.1);
+ x.save();rim(x,'rgba(255,255,255,.4)',h*.01);ico(x,'mountain-climbing',w*.62,h*1.02,M(w,h)*1.05,'#1b242d');x.restore()},
+leao(x,w,h,r){sky(x,w,h,['#2a0f05','#8a3412','#e0751f','#f7b44a'],.75);x.fillStyle='rgba(255,214,140,.9)';x.beginPath();x.arc(w*.62,h*.62,h*.12,0,7);x.fill();glow(x,w*.62,h*.62,h*.3,'rgba(255,180,90,.6)');
+ x.fillStyle='#3a1606';ridge(x,w,h,r,h*.74,h*.01,6);for(let i=0;i<3;i++){const tx=w*(.15+i*.38),ty=h*(.74-.005*i),s=h*(.05+r()*.02);x.fillStyle='#2a0f05';x.fillRect(tx-s*.06,ty-s*1.2,s*.12,s*1.2);x.beginPath();x.ellipse(tx,ty-s*1.25,s*1.2,s*.28,0,0,7);x.fill()}
+ x.fillStyle='#120602';ridge(x,w,h,r,h*.86,h*.012,6);x.save();rim(x,'rgba(255,170,80,.8)',h*.015);ico(x,'lion',w*.42,h*.99,M(w,h)*.78,'#120602');x.restore()},
+lobo(x,w,h,r){sky(x,w,h,['#03060f','#0e1a36','#24345e']);dots(x,w,h,r,380,'#ffffff',0,.75,.3,1.4,0);glow(x,w*.5,h*.6,h*.35,'rgba(210,220,255,.35)');
+ x.save();rim(x,'rgba(220,230,255,.8)',h*.04);ico(x,'wolf-howl',w*.5,h*.9,M(w,h)*.9,'#efe9d6');x.restore();x.fillStyle='#03060f';ridge(x,w,h,r,h*.9,h*.01,6);for(let i=0;i<12;i++)pine(x,w*i/11+r()*w*.04,h*.92,h*(.05+r()*.04))},
+aguia(x,w,h,r){sky(x,w,h,['#1c2b40','#5a7896','#c9d6e2']);smoke(x,w,h,r,18,'rgba(255,255,255,.25)',.2,.6,h*.12);[['#7d92a8',.58],['#4c6178',.68],['#2a394a',.78]].forEach(([c,b])=>{x.fillStyle=c;ridge(x,w,h,r,h*b,h*.07,4)});
+ x.save();rim(x,'rgba(255,255,255,.35)',h*.012);ico(x,'eagle-head',w*.6,h*1.0,M(w,h)*.95,'#0c131b');x.restore()},
+touro(x,w,h,r){sky(x,w,h,['#2c1607','#8c4a1a','#dba15a'],.8);smoke(x,w,h,r,30,'rgba(220,170,110,.25)',.55,.95,h*.1);x.fillStyle='#5a2e12';ridge(x,w,h,r,h*.8,h*.01,6);
+ x.save();rim(x,'rgba(255,190,110,.7)',h*.015);ico(x,'charging-bull',w*.5,h*.95,M(w,h)*.85,'#140a04');x.restore();dots(x,w,h,r,140,'rgba(240,200,140,.55)',.6,.98,.6,2.2,0)},
+cervo(x,w,h,r){SCENES.neblina(x,w,h,r);x.save();rim(x,'rgba(240,245,240,.6)',h*.012);ico(x,'deer',w*.62,h*.93,M(w,h)*.55,'#18221d');x.restore()},
+lavoura(x,w,h,r){sky(x,w,h,['#2f5a8c','#e9a77a','#ffe0a0'],.62);glow(x,w*.25,h*.58,h*.25,'rgba(255,230,160,.9)');x.fillStyle='#4a5a2a';ridge(x,w,h,r,h*.6,h*.008,6);
+ x.fillStyle=lg(x,h*.6,h,['#6f7f34','#3c4a1a']);x.fillRect(0,h*.61,w,h*.39);x.strokeStyle='rgba(30,40,10,.55)';x.lineWidth=Math.max(1,h*.003);for(let i=-12;i<=12;i++){x.beginPath();x.moveTo(w*.5+i*w*.01,h*.61);x.lineTo(w*.5+i*w*.18,h);x.stroke()}
+ x.save();rim(x,'rgba(255,220,150,.7)',h*.01);ico(x,'farm-tractor',w*.58,h*.72,M(w,h)*.3,'#151a0a');ico(x,'wheat',w*.1,h*1.02,M(w,h)*.5,'#c99a3a');ico(x,'wheat',w*.92,h*1.03,M(w,h)*.45,'#b8862e',1);x.restore()},
+cruz(x,w,h,r){sky(x,w,h,['#141d3a','#6b3d5e','#e8875a','#ffe0a0'],.75);rays(x,w*.5,h*.72,h*.9,18,'rgba(255,230,180,.08)',r);glow(x,w*.5,h*.72,h*.3,'rgba(255,220,160,.8)');
+ x.fillStyle='#0d0c14';x.beginPath();x.moveTo(0,h);x.lineTo(0,h*.86);x.quadraticCurveTo(w*.5,h*.66,w,h*.86);x.lineTo(w,h);x.fill();
+ const cr=(cx,base,s)=>{x.fillRect(cx-s*.04,base-s,s*.08,s);x.fillRect(cx-s*.28,base-s*.78,s*.56,s*.07)};cr(w*.5,h*.765,h*.22);cr(w*.32,h*.8,h*.15);cr(w*.68,h*.8,h*.15)},
+igreja(x,w,h,r){sky(x,w,h,['#1b2240','#5a4a78','#d98a6a','#f6c58a'],.72);dots(x,w,h,r,120,'#fff',0,.4,.3,1.1,0);x.fillStyle='#2a2238';ridge(x,w,h,r,h*.74,h*.015,6);
+ x.save();rim(x,'rgba(255,200,150,.6)',h*.01);ico(x,'church',w*.5,h*.78,M(w,h)*.42,'#100c16');x.restore();x.fillStyle='#100c16';ridge(x,w,h,r,h*.78,h*.008,6);dots(x,w,h,r,40,'#ffe58a',.78,.98,.8,1.8,6)},
+pomba(x,w,h,r){sky(x,w,h,['#f3d7a0','#e8b874','#b98a52']);rays(x,w*.5,-h*.01,h*1.3,16,'rgba(255,250,230,.12)',r);
+ x.save();rim(x,'rgba(255,255,255,.9)',h*.05);ico(x,'dove',w*.5,h*.92,M(w,h)*.75,'#fffdf6');x.restore();dots(x,w,h,r,60,'rgba(255,255,255,.8)',.1,.9,.6,2,4)},
+farol(x,w,h,r){sky(x,w,h,['#070c14','#1c2a3a','#3a4c5e']);smoke(x,w,h,r,24,'rgba(10,14,20,.5)',0,.5,h*.14);x.save();x.fillStyle='rgba(255,236,170,.16)';x.beginPath();x.moveTo(w*.3,h*.5);x.lineTo(w*1.1,h*.36);x.lineTo(w*1.1,h*.6);x.closePath();x.fill();x.restore();
+ x.strokeStyle='rgba(200,215,230,.25)';x.lineWidth=1;for(let i=0;i<260;i++){const ax=r()*w,ay=r()*h;x.beginPath();x.moveTo(ax,ay);x.lineTo(ax-h*.01,ay+h*.03);x.stroke()}
+ x.fillStyle='#0c1824';ridge(x,w,h,r,h*.82,h*.02,3);x.save();rim(x,'rgba(255,230,160,.7)',h*.02);ico(x,'lighthouse',w*.32,h*.9,M(w,h)*.75,'#04070b');x.restore();x.fillStyle='#04070b';ridge(x,w,h,r,h*.9,h*.015,6);
+ x.strokeStyle='rgba(220,235,245,.35)';x.lineWidth=h*.002;for(let i=0;i<30;i++){const y=h*(.84+r()*.14),xx=r()*w;x.beginPath();x.moveTo(xx,y);x.quadraticCurveTo(xx+h*.02,y-h*.008,xx+h*.04,y);x.stroke()}},
+girassol(x,w,h,r){sky(x,w,h,['#3b84c9','#86c1e8','#d8eef8'],.6);smoke(x,w,h,r,10,'rgba(255,255,255,.55)',.1,.35,h*.1);x.fillStyle='#4b7a2a';ridge(x,w,h,r,h*.66,h*.01,6);
+ for(let k=0;k<3;k++){const n=[22,12,5][k],s=h*[.05,.09,.2][k],y0=[.69,.78,.95][k];for(let i=0;i<n;i++){const cx=w*(i+.5)/n+(r()-.5)*w*.04,by=h*y0+r()*h*.02;x.fillStyle='#3c6a1e';x.fillRect(cx-s*.04,by-s*.3,s*.08,h-by+s);ico(x,'sunflower',cx,by,s,['#f2b705','#e8a300','#ffc21a'][i%3])}}},
+praia(x,w,h,r){sky(x,w,h,['#3c2a5a','#e0717a','#ffb070','#ffe0a0'],.62);x.fillStyle='#fff2c8';x.beginPath();x.arc(w*.6,h*.6,h*.06,Math.PI,0);x.fill();glow(x,w*.6,h*.6,h*.25,'rgba(255,220,150,.8)');
+ x.fillStyle=lg(x,h*.6,h*.8,['#7a4a6a','#2a2048']);x.fillRect(0,h*.6,w,h*.22);x.fillStyle='rgba(255,220,150,.6)';for(let i=0;i<40;i++){const t=r();x.fillRect(w*.6-t*w*.12,h*(.61+t*.2),t*w*.24,2)}
+ x.fillStyle=lg(x,h*.8,h,['#c98a5a','#6a4030']);x.beginPath();x.moveTo(0,h*.82);x.quadraticCurveTo(w*.5,h*.79,w,h*.83);x.lineTo(w,h);x.lineTo(0,h);x.fill();
+ x.save();rim(x,'rgba(255,190,130,.5)',h*.01);ico(x,'palm-tree',w*.2,h*.97,M(w,h)*.85,'#160e18');ico(x,'palm-tree',w*.9,h*.95,M(w,h)*.5,'#160e18',1);x.restore()},
+cafe(x,w,h,r){x.fillStyle=lg(x,0,h,['#1c120c','#3a2416','#5a3a22']);x.fillRect(0,0,w,h);for(let i=0;i<26;i++){const c=['rgba(255,190,110,.18)','rgba(255,220,160,.12)'][i%2];const cx=r()*w,cy=r()*h*.6,rr=h*(.02+r()*.05);x.fillStyle=c;x.beginPath();x.arc(cx,cy,rr,0,7);x.fill()}
+ x.fillStyle=lg(x,h*.78,h,['#6a4228','#3a2214']);x.fillRect(0,h*.78,w,h*.22);x.strokeStyle='rgba(0,0,0,.25)';for(let i=0;i<8;i++){x.beginPath();x.moveTo(0,h*(.8+i*.025));x.lineTo(w,h*(.8+i*.025)+r()*4);x.stroke()}
+ x.save();rim(x,'rgba(255,200,130,.5)',h*.02);ico(x,'open-book',w*.33,h*.9,M(w,h)*.42,'#e8d8b8');ico(x,'coffee-mug',w*.72,h*.88,M(w,h)*.32,'#f1e6d4');x.restore();
+ x.strokeStyle='rgba(255,255,255,.25)';x.lineWidth=h*.004;x.lineCap='round';for(let i=0;i<3;i++){const sx=w*.7+i*w*.025;x.beginPath();x.moveTo(sx,h*.7);x.bezierCurveTo(sx-h*.02,h*.66,sx+h*.02,h*.63,sx,h*.59);x.stroke()}},
+borboleta(x,w,h,r){sky(x,w,h,['#cfe8f3','#f4dfe8','#fbe9d8']);smoke(x,w,h,r,10,'rgba(255,255,255,.6)',.05,.4,h*.12);x.fillStyle='#a8cf9a';ridge(x,w,h,r,h*.74,h*.015,6);x.fillStyle='#7fb276';ridge(x,w,h,r,h*.82,h*.01,6);
+ for(let i=0;i<300;i++){x.fillStyle=['#f28ab8','#ffffff','#ffd166','#c39bd3','#ff9f80'][i%5];x.beginPath();x.arc(r()*w,h*(.76+r()*.24),h*(.004+r()*.006),0,7);x.fill()}
+ for(let i=0;i<9;i++){x.save();x.globalAlpha=.85;ico(x,'butterfly',w*(.1+r()*.8),h*(.1+r()*.6),h*(.04+r()*.05),['#e0679f','#8a6fc9','#f2a23a','#4aa3c9'][i%4],r()>.5);x.restore()}},
+xadrez(x,w,h,r){const g=x.createRadialGradient(w*.5,h*.5,0,w*.5,h*.5,h*.8);g.addColorStop(0,'#2a2522');g.addColorStop(1,'#060505');x.fillStyle=g;x.fillRect(0,0,w,h);spot(x,w,h,w*.5,'rgba(255,230,190,.12)');
+ const hz=h*.72;for(let j=0;j<6;j++)for(let i=-6;i<6;i++){const p=(v,d)=>{const t=d/6,yy=hz+(h-hz)*t*t,sp=w*.08*(1+t*5);return[w*.5+v*sp,yy]};const a=p(i,j),b=p(i+1,j),c=p(i+1,j+1),d=p(i,j+1);x.fillStyle=(i+j)%2?'rgba(240,225,200,.18)':'rgba(20,16,14,.6)';x.beginPath();x.moveTo(...a);x.lineTo(...b);x.lineTo(...c);x.lineTo(...d);x.fill()}
+ const m=x.createLinearGradient(0,h*.4,0,h);m.addColorStop(0,'#f0cf86');m.addColorStop(1,'#7a5420');x.save();rim(x,'rgba(255,210,140,.45)',h*.03);ico(x,'chess-king',w*.5,h*.9,M(w,h)*.7,m);x.restore()},
+cidade(x,w,h,r){sky(x,w,h,['#0a0a1e','#2a1a48','#7a3a6a','#c8607a'],.75);dots(x,w,h,r,120,'#fff',0,.35,.3,1,0);
+ for(let k=0;k<2;k++){let px=-w*.05;while(px<w*1.05){const bw=w*(.05+r()*.08),bh=h*(k?.18+r()*.28:.25+r()*.32),by=h*(k?.8:.74);x.fillStyle=k?'#0b0a16':'#231a3a';x.fillRect(px,by-bh,bw,bh+h);
+  if(k){x.fillStyle='rgba(255,214,140,.85)';for(let yy=by-bh+h*.012;yy<by-h*.01;yy+=h*.018)for(let xx=px+bw*.12;xx<px+bw*.85;xx+=bw*.22)if(r()>.55)x.fillRect(xx,yy,bw*.1,h*.008)}px+=bw+w*.006}}
+ x.fillStyle=lg(x,h*.8,h,['#140f22','#05040a']);x.fillRect(0,h*.8,w,h*.2);x.fillStyle='rgba(255,200,140,.25)';for(let i=0;i<60;i++)x.fillRect(r()*w,h*(.81+r()*.18),w*.03*r(),2)}
+});
+THEMES.push(
+ {id:'esparta',n:'Espartano',sc:1,g:'guerra'},{id:'elmo',n:'Elmo de bronze',sc:1,g:'guerra'},{id:'batalha',n:'Campo de batalha',sc:1,g:'guerra',plus:1},{id:'cavaleiro',n:'Cavaleiro',sc:1,g:'guerra'},{id:'coliseu',n:'Coliseu',sc:1,g:'guerra',plus:1},
+ {id:'academia',n:'Academia',sc:1,g:'forca'},{id:'ringue',n:'Ringue',sc:1,g:'forca'},{id:'corrida',n:'Corrida ao amanhecer',sc:1,g:'forca'},{id:'escalada',n:'Escalada',sc:1,g:'forca',plus:1},
+ {id:'leao',n:'Leão de Judá',sc:1,g:'animais'},{id:'lobo',n:'Lobo e a lua',sc:1,g:'animais'},{id:'aguia',n:'Águia',sc:1,g:'animais'},{id:'touro',n:'Touro',sc:1,g:'animais',plus:1},{id:'cervo',n:'Cervo na névoa',sc:1,g:'animais',plus:1},
+ {id:'cruz',n:'Três cruzes',sc:1,g:'fe'},{id:'igreja',n:'Capela no campo',sc:1,g:'fe'},{id:'pomba',n:'Pomba e luz',sc:1,g:'fe'},
+ {id:'lavoura',n:'Lavoura',sc:1,g:'campo'},
+ {id:'farol',n:'Farol na tempestade',sc:1,g:'natureza'},{id:'girassol',n:'Girassóis',sc:1,g:'natureza'},{id:'praia',n:'Praia',sc:1,g:'natureza'},{id:'borboleta',n:'Jardim',sc:1,g:'natureza',ink:'#3a2440',plus:1},
+ {id:'cafe',n:'Café e Bíblia',sc:1,g:'estilo'},{id:'xadrez',n:'Xadrez',sc:1,g:'estilo'},{id:'cidade',n:'Cidade à noite',sc:1,g:'estilo',plus:1});
+const GROUPS=[['todos','Todos'],['guerra','Guerreiros'],['forca','Academia e esporte'],['animais','Animais'],['fe','Fé'],['campo','Campo'],['natureza','Natureza'],['estilo','Estilo'],['cores','Cores'],['meus','Meus temas']];
+THEMES.forEach(t=>{if(!t.g)t.g=t.sc?({serra:'natureza',mar:'natureza',noite:'natureza',neblina:'natureza',ipe:'campo',trigo:'campo'}[t.id]):'cores'});
+
+function themeOf(){return THEMES.find(t=>t.id===st.theme)||st.myth.find(t=>t.id===st.theme)||(st.theme==='custom'?{id:'custom',n:'Meu tema',s:[st.custom.a,st.custom.b,st.custom.b],i:lum(st.custom.a)>.6?'#141414':'#fff'}:THEMES[0])}
+function lum(h){const n=parseInt(h.slice(1),16);return((n>>16&255)*.299+(n>>8&255)*.587+(n&255)*.114)/255}
+const IMG={};function imgOf(T){if(!IMG[T.id]){const i=new Image();i.src=T.photo;IMG[T.id]=i}return IMG[T.id]}
+function ready(T){return new Promise(r=>{if(!T.photo)return r();const i=imgOf(T);if(i.complete&&i.naturalWidth)return r();i.onload=i.onerror=()=>r()})}
+function paint(T,w,h,shade){const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+ if(T.photo){const i=imgOf(T);x.fillStyle='#222';x.fillRect(0,0,w,h);if(i.naturalWidth){const k=Math.max(w/i.naturalWidth,h/i.naturalHeight),iw=i.naturalWidth*k,ih=i.naturalHeight*k;x.drawImage(i,(w-iw)/2,(h-ih)/2,iw,ih)}x.fillStyle=`rgba(0,0,0,${T.dim??.35})`;x.fillRect(0,0,w,h)}
+ else if(T.sc){SCENES[T.id](x,w,h,rng(seedOf(T.id)));if(shade&&!T.ink){const g=x.createRadialGradient(w/2,h*.45,0,w/2,h*.45,Math.max(w,h)*.6);g.addColorStop(0,'rgba(0,0,0,.38)');g.addColorStop(1,'rgba(0,0,0,.12)');x.fillStyle=g;x.fillRect(0,0,w,h)}}
+ else{const g=x.createLinearGradient(0,0,w*.55,h);g.addColorStop(0,T.s[0]);g.addColorStop(.55,T.s[1]);g.addColorStop(1,T.s[2]);x.fillStyle=g;x.fillRect(0,0,w,h)}return c}
+const thumbs={};function thumb(T){if(T.photo)return T.photo;return thumbs[T.id]||(thumbs[T.id]=paint(T,180,240,true).toDataURL('image/jpeg',.8))}
+async function applyTheme(){const T=themeOf(),F=FONTS.find(f=>f.id===st.font)||FONTS[0],dpr=Math.min(2,devicePixelRatio||1);await ready(T);
+ const R=document.documentElement.style,light=(T.sc||T.photo)&&!T.ink;R.setProperty('--tink',light?'#fff':(T.ink||T.i));R.setProperty('--qf',F.f);R.setProperty('--tsh',light?.45:(lum((T.ink||T.i||'#fff'))>.5?.25:0));
+ R.setProperty('--qs',st.txt.s);R.setProperty('--qal',st.txt.al);R.setProperty('--qtt',st.txt.up?'uppercase':'none');
+ $('bg').style.backgroundImage=`url(${paint(T,Math.round(innerWidth*dpr),Math.round(innerHeight*dpr),true).toDataURL('image/jpeg',.88)})`}
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(applyTheme,250)});
+
+/* ---------- feed ---------- */
+function shuffled(L,seed){const r=rng(seed);L=L.slice();for(let i=L.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[L[i],L[j]]=[L[j],L[i]]}return L}
+function listFor(v){const A=all();
+ if(v.t==='para'){const moodC=st.mood&&st.mood.d===TODAY?(MOODS.find(m=>m[0]===st.mood.v)||[0,[]])[1]:[];const T=st.topics.length?st.topics:Object.keys(CATS);
+  let L=shuffled(A.filter(q=>T.includes(q.c)||q.c==='mine'),seedOf(TODAY));const first=shuffled(A.filter(q=>moodC.includes(q.c)),seedOf(TODAY)+2).slice(0,3);L=first.concat(L.filter(q=>!first.includes(q)));
+  const rest=shuffled(A.filter(q=>!L.includes(q)),seedOf(TODAY)+1);return L.concat(rest)}
+ if(v.t==='cat')return shuffled(A.filter(q=>q.c===v.k),seedOf(TODAY+v.k));
+ if(v.t==='fav')return st.favs.map(byId).filter(Boolean).reverse();
+ if(v.t==='col'){const c=st.cols.find(c=>c.n===v.k);return c?c.ids.map(byId).filter(Boolean):[]}
+ if(v.t==='hist')return st.hist.map(byId).filter(Boolean);
+ if(v.t==='one'){const q=byId(v.k);return q?[q].concat(shuffled(A.filter(x=>x!==q&&x.c===q.c),3)):[]}
+ return A}
+const greet=()=>{const h=new Date().getHours();return(h<12?'Bom dia':h<18?'Boa tarde':'Boa noite')+(st.name?', '+st.name:'')};
+function render(){const v=st.view,L=listFor(v);
+ const chip=$('viewchip');chip.hidden=v.t==='para';chip.innerHTML=`${esc(v.title||'')} ${svg('x')}`;
+ if(!L.length){feed.innerHTML=`<div class="empty"><p class="qt l">${v.t==='fav'?'Toque duas vezes numa frase ou no coração para guardá-la aqui.':'Nada por aqui ainda.'}</p></div>`;return}
+ feed.innerHTML=L.map((q,i)=>{const len=q.t.length,cl=len>110?'l':len>60?'m':'',fav=st.favs.includes(q.id);
+  const tag=i===0&&v.t==='para'?`Frase do dia · ${esc(greet())}`:esc(CATS[q.c]||'');
+  return `<article class="q" data-id="${q.id}"><div class="qb"><span class="tag">${tag}</span><p class="qt ${cl}">${esc(q.t)}</p>${q.a?`<div class="qa">${esc(q.a)}</div>`:''}</div><svg class="pop" viewBox="0 0 24 24">${IC.heart}</svg>
+  <div><div class="acts"><button class="ib" data-a="say" aria-label="Ouvir a frase">${svg('sound')}</button><button class="ib" data-a="share" aria-label="Compartilhar">${svg('share')}</button><button class="ib${fav?' on':''}" data-a="fav" aria-label="Favoritar" aria-pressed="${fav}">${svg('heart')}</button></div>${i===0&&v.t==='para'?'<div class="hint">deslize para cima</div>':''}</div></article>`}).join('');
+ feed.scrollTop=0;observe()}
+let io;function observe(){if(io)io.disconnect();io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)seen(e.target.dataset.id)}),{root:feed,threshold:.6});feed.querySelectorAll('.q').forEach(el=>io.observe(el))}
+function seen(id){if(!id)return;st.hist=[id].concat(st.hist.filter(x=>x!==id)).slice(0,60);save('hist',st.hist);
+ if(!st.read.ids.includes(id)){st.read.ids.push(id);st.read.n++;st.total++;save('read',st.read);save('total',st.total);hud();badges();if(st.read.n===5)toast('Meta do dia cumprida')}}
+function hud(){$('streak').textContent=streak();const n=Math.min(st.read.n,5);$('goal').textContent=n+'/5';$('goalbar').style.width=n*20+'%'}
+function toggleFav(id,el){const k=st.favs.indexOf(id);k<0?st.favs.push(id):st.favs.splice(k,1);save('favs',st.favs);badges();const on=k<0;const b=el.querySelector('[data-a=fav]');if(b){b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+ if(on){const p=el.querySelector('.pop');p.classList.remove('go');void p.offsetWidth;p.classList.add('go')}toast(on?'Salva nas favoritas':'Removida das favoritas')}
+feed.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const card=b.closest('.q');const q=byId(card.dataset.id);if(!q)return;if(b.dataset.a==='fav')toggleFav(q.id,card);if(b.dataset.a==='share')shareSheet(q);if(b.dataset.a==='say')say(q)});
+feed.addEventListener('dblclick',e=>{const card=e.target.closest('.q');if(!card||e.target.closest('button'))return;if(!st.favs.includes(card.dataset.id))toggleFav(card.dataset.id,card)});
+let lastTap=0;feed.addEventListener('touchend',e=>{const card=e.target.closest('.q');if(!card||e.target.closest('button'))return;const t=Date.now();if(t-lastTap<300){e.preventDefault();if(!st.favs.includes(card.dataset.id))toggleFav(card.dataset.id,card)}lastTap=t});
+$('viewchip').onclick=()=>{st.view={t:'para'};render()};
+function go(v){st.view=v;close();render()}
+
+/* ---------- sheets ---------- */
+const sheet=$('sheet'),scrim=$('scrim');
+function open(html){sheet.innerHTML=html;sheet.hidden=false;scrim.hidden=false;sheet.scrollTop=0}
+function close(){sheet.hidden=true;scrim.hidden=true}
+scrim.onclick=close;sheet.addEventListener('click',e=>{if(e.target.closest('[data-close]'))close()});
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,1900)}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(sheet.hidden&&$('ob').hidden&&(e.key==='ArrowDown'||e.key==='ArrowUp')){e.preventDefault();feed.scrollBy({top:(e.key==='ArrowDown'?1:-1)*feed.clientHeight,behavior:'smooth'})}});
+
+function say(q){try{const u=new SpeechSynthesisUtterance(q.t+(q.a?'. '+q.a:''));u.lang='pt-BR';const v=speechSynthesis.getVoices().find(v=>/pt[-_]BR/i.test(v.lang));if(v)u.voice=v;u.rate=.95;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){toast('Seu navegador não lê em voz alta')}}
+const FMT={story:[1080,1920],feed:[1080,1350],wall:[1179,2556]};
+async function makeImage(q,fmt){const T=themeOf(),F=FONTS.find(f=>f.id===st.font)||FONTS[0];await ready(T);try{await document.fonts.load(`600 60px ${F.f}`)}catch(e){}
+ const[W,H]=FMT[fmt],c=paint(T,W,H,true),x=c.getContext('2d'),light=(T.sc||T.photo)&&!T.ink;x.fillStyle=light?'#fff':(T.ink||T.i);const al=st.txt.al==='left'?'left':'center',X=al==='left'?110:W/2;x.textAlign=al;x.textBaseline='middle';
+ if(light){x.shadowColor='rgba(0,0,0,.45)';x.shadowBlur=24}const text=st.txt.up?q.t.toUpperCase():q.t,maxW=W-220;
+ let size=Math.round((fmt==='feed'?88:fmt==='wall'?78:96)*st.txt.s),lines;const wrap=()=>{x.font=`600 ${size}px ${F.f}`;lines=[];let cur='';for(const w of text.split(' ')){const tr=cur?cur+' '+w:w;if(x.measureText(tr).width>maxW&&cur){lines.push(cur);cur=w}else cur=tr}lines.push(cur)};
+ const room=fmt==='wall'?H*.3:H*.55;do{wrap();size-=4}while(lines.length*size*1.25>room&&size>36);size+=4;wrap();
+ const lh=size*1.25,cy=fmt==='wall'?H*.62:H/2,top=cy-(lines.length-1)*lh/2-(q.a?36:0);lines.forEach((l,i)=>x.fillText(l,X,top+i*lh));
+ if(q.a){x.globalAlpha=.9;x.font='500 40px Inter,sans-serif';x.fillText(q.a,X,top+(lines.length-1)*lh+lh*.55+56)}
+ x.shadowBlur=0;x.textAlign='center';x.globalAlpha=.8;x.font='600 34px Inter,sans-serif';x.fillText('Ânimo · @animo.diario',W/2,H-(fmt==='feed'?80:fmt==='wall'?260:150));x.globalAlpha=1;
+ return new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',.9))}
+async function shareSheet(q,fmt='story'){
+ open(`<h2>Compartilhar</h2><p class="sub">${fmt==='wall'?'Salve e use como papel de parede da tela de bloqueio: a frase fica abaixo do relógio.':'Envie direto ou toque e segure a imagem para salvar.'}</p>
+ <div class="seg" id="fmt" style="grid-template-columns:repeat(3,1fr)"><button data-f="story" aria-pressed="${fmt==='story'}">Stories</button><button data-f="feed" aria-pressed="${fmt==='feed'}">Feed</button><button data-f="wall" aria-pressed="${fmt==='wall'}">Papel de parede</button></div>
+ <div class="shot"><img id="shot" alt="Frase em imagem"></div>
+ <div class="fonts" style="margin-top:14px"><button class="btn acc" id="s-share" style="margin:0">Enviar</button><button class="btn" id="s-dl" style="margin:0">Baixar imagem</button></div>
+ <div class="tiles" style="margin-top:12px"><button class="tile" id="s-copy">${svg('book')}Copiar texto</button><button class="tile" id="s-col">${svg('fold')}Salvar em coleção</button><button class="tile" id="s-note">${svg('pen')}Anotar reflexão</button><button class="tile" id="s-theme">${svg('star')}Editar tema</button><button class="tile" id="s-hide">${svg('hide')}Não mostrar mais</button><button class="tile" data-close>${svg('x')}Fechar</button></div>`);
+ const blob=await makeImage(q,fmt);save('shared',true);badges();const url=URL.createObjectURL(blob),file=new File([blob],`animo-${fmt}.jpg`,{type:'image/jpeg'});$('shot').src=url;
+ $('fmt').onclick=e=>{const b=e.target.closest('[data-f]');if(b)shareSheet(q,b.dataset.f)};
+ $('s-share').onclick=async()=>{try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],text:`"${q.t}"${q.a?' — '+q.a:''}`});return}}catch(e){if(e.name==='AbortError')return}toast('Toque e segure a imagem para enviar')};
+ $('s-dl').onclick=()=>{try{const a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();toast('Imagem baixada')}catch(e){toast('Toque e segure a imagem para salvar')}};
+ $('s-copy').onclick=()=>copy(q);$('s-col').onclick=()=>colSheet(q);$('s-theme').onclick=()=>themeSheet(q);$('s-note').onclick=()=>noteSheet(q);
+ $('s-hide').onclick=()=>{st.hid.push(q.id);save('hid',st.hid);close();render();toast('Essa frase não volta mais')}}
+function noteSheet(q){const n=st.notes[q.id];open(`<h2>Reflexão</h2><p class="sub">${esc(q.t)}${q.a?' — '+esc(q.a):''}</p><form id="nf2"><label class="f" for="nt2">O que essa frase diz para você hoje?</label><textarea id="nt2" maxlength="600" placeholder="Escreva com calma...">${esc(n?n.t:'')}</textarea><button class="btn" type="submit">Salvar no diário</button></form>`);
+ $('nf2').onsubmit=e=>{e.preventDefault();const t=$('nt2').value.trim();if(t)st.notes[q.id]={t,d:TODAY};else delete st.notes[q.id];save('notes',st.notes);toast('Salvo no diário');close();badges()}}
+function diarySheet(){const ks=Object.keys(st.notes).sort((a,b)=>st.notes[b].d.localeCompare(st.notes[a].d));open(`<h2>Diário</h2><p class="sub">Suas reflexões sobre as frases.</p><ul class="rows">${ks.map(k=>{const q=byId(k);return q?`<li data-q="${k}">${svg('pen')}<div>${esc(st.notes[k].t)}<small>${esc(q.t)} · ${st.notes[k].d.split('-').reverse().join('/')}</small></div></li>`:''}).join('')||'<li>Ainda vazio. Em uma frase, toque em compartilhar e em "Anotar reflexão".</li>'}</ul><button class="btn ghost" data-close>Fechar</button>`);
+ sheet.querySelectorAll('[data-q]').forEach(li=>li.onclick=()=>noteSheet(byId(li.dataset.q)))}
+async function copy(q){const txt=`"${q.t}"${q.a?' — '+q.a:''}\n\nvia Ânimo · @animo.diario`;try{await navigator.clipboard.writeText(txt);toast('Texto copiado')}catch(e){const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Texto copiado')}catch(_){toast('Não deu para copiar aqui')}a.remove()}}
+function colSheet(q){open(`<h2>Salvar em coleção</h2><p class="sub">Junte frases para uma ocasião: devocional, trabalho, para a família.</p>
+ <ul class="rows">${st.cols.map((c,i)=>`<li data-i="${i}">${svg('fold')}<div>${esc(c.n)}<small>${c.ids.length} frases${c.ids.includes(q.id)?' · já está aqui':''}</small></div></li>`).join('')}</ul>
+ <form id="nc"><label class="f" for="cn">Nova coleção</label><input id="cn" maxlength="40" placeholder="Ex.: Ministração de domingo" required><button class="btn" type="submit">Criar e salvar</button></form>`);
+ sheet.querySelectorAll('[data-i]').forEach(li=>li.onclick=()=>{const c=st.cols[+li.dataset.i];if(!c.ids.includes(q.id))c.ids.push(q.id);save('cols',st.cols);toast('Salva em '+c.n);close()});
+ $('nc').onsubmit=e=>{e.preventDefault();const n=$('cn').value.trim();if(!n)return;st.cols.push({n,ids:[q.id]});save('cols',st.cols);toast('Coleção criada');close();badges()}}
+function exploreSheet(qs=''){const A=all(),n=c=>A.filter(q=>q.c===c).length,s=qs.trim().toLowerCase();
+ const res=s?A.filter(q=>(q.t+' '+q.a).toLowerCase().includes(s)).slice(0,30):[];
+ open(`<h2>Explorar</h2><div class="search"><input id="qs" type="search" placeholder="Buscar frase, tema ou versículo" value="${esc(qs)}" autocomplete="off"></div>
+ ${s?`<ul class="rows">${res.map(q=>`<li data-q="${q.id}">${svg('book')}<div>${esc(q.t)}<small>${esc(q.a||CATS[q.c])}</small></div></li>`).join('')||'<li>Nada encontrado.</li>'}</ul>`:`
+ <div class="tiles"><button class="tile" data-v="fav">${svg('heart')}Favoritas<small>${st.favs.length} frases</small></button><button class="tile" data-v="cols">${svg('fold')}Coleções<small>${st.cols.length} coleções</small></button><button class="tile" data-v="mine">${svg('pen')}Minhas frases<small>${st.mine.length} escritas</small></button><button class="tile" data-v="hist">${svg('clock')}Histórico<small>Últimas lidas</small></button><button class="tile" data-v="diary">${svg('pen')}Diário<small>${Object.keys(st.notes).length} reflexões</small></button><button class="tile" data-v="breath">${svg('wind')}Respirar<small>1 minuto de calma</small></button></div>
+ <h3>Tópicos</h3><div class="chips">${Object.keys(CATS).filter(c=>c!=='mine'&&n(c)).map(c=>`<button class="chip" data-c="${c}">${CATS[c]}<span>${n(c)}</span></button>`).join('')}</div>`}`);
+ const i=$('qs');i.oninput=()=>{const p=i.selectionStart;exploreSheet(i.value);const j=$('qs');j.focus();j.setSelectionRange(p,p)};
+ sheet.querySelectorAll('[data-q]').forEach(li=>li.onclick=()=>go({t:'one',k:li.dataset.q,title:'Busca'}));
+ sheet.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>go({t:'cat',k:b.dataset.c,title:CATS[b.dataset.c]}));
+ sheet.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const v=b.dataset.v;if(v==='fav')go({t:'fav',title:'Favoritas'});if(v==='hist')go({t:'hist',title:'Histórico'});if(v==='mine')mineSheet();if(v==='cols')colsList();if(v==='diary')diarySheet();if(v==='breath')breathe()})}
+function colsList(){open(`<h2>Coleções</h2><p class="sub">Para criar, toque em compartilhar numa frase e em "Salvar em coleção".</p><ul class="rows">${st.cols.map((c,i)=>`<li data-i="${i}">${svg('fold')}<div>${esc(c.n)}<small>${c.ids.length} frases</small></div><button class="del" data-d="${i}">Apagar</button></li>`).join('')||'<li>Nenhuma coleção ainda.</li>'}</ul><button class="btn ghost" data-close>Fechar</button>`);
+ sheet.querySelectorAll('[data-d]').forEach(b=>b.onclick=e=>{e.stopPropagation();st.cols.splice(+b.dataset.d,1);save('cols',st.cols);colsList()});
+ sheet.querySelectorAll('li[data-i]').forEach(li=>li.onclick=()=>{const c=st.cols[+li.dataset.i];go({t:'col',k:c.n,title:c.n})})}
+function mineSheet(){open(`<h2>Minhas frases</h2><p class="sub">Escreva uma frase sua ou um versículo que marcou você. Ela entra no seu feed.</p>
+ <form id="nf"><label class="f" for="nt">Frase</label><textarea id="nt" required maxlength="220" placeholder="Ex.: Hoje eu escolho fazer o que é certo, mesmo sem plateia."></textarea>
+ <label class="f" for="na">Autor ou referência (opcional)</label><input id="na" maxlength="60" placeholder="Ex.: George Vital ou Romanos 8:28"><button class="btn" type="submit">Salvar frase</button></form>
+ ${st.mine.length?`<h3>Já escritas (${st.mine.length})</h3><ul class="rows">${st.mine.map(q=>`<li>${svg('pen')}<div>${esc(q.t)}${q.a?`<small>${esc(q.a)}</small>`:''}</div><button class="del" data-d="${q.id}">Apagar</button></li>`).join('')}</ul><button class="btn ghost" id="seeMine">Ver no feed</button>`:''}`);
+ $('nf').onsubmit=e=>{e.preventDefault();const t=$('nt').value.trim();if(!t)return;st.mine.unshift({id:'c'+Date.now(),c:'mine',t,a:$('na').value.trim()});save('mine',st.mine);toast('Frase salva');mineSheet();badges()};
+ sheet.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{st.mine=st.mine.filter(q=>q.id!==b.dataset.d);save('mine',st.mine);mineSheet()});
+ const sm=$('seeMine');if(sm)sm.onclick=()=>go({t:'cat',k:'mine',title:'Minhas frases'})}
+let tgrp='todos';function themeSheet(back){const tile=t=>`<div><button class="sw" data-t="${t.id}" aria-pressed="${st.theme===t.id}" aria-label="${esc(t.n)}" style="background-image:url(${thumb(t)});color:${t.ink||(t.sc||t.photo?'#fff':t.i)}">Aa${t.plus?'<b>Ânimo+</b>':''}</button><div class="swl">${esc(t.n)}</div></div>`;
+ const seg=(id,opts,cur)=>`<div class="seg" id="${id}" style="grid-template-columns:repeat(${opts.length},1fr)">${opts.map(([v,l])=>`<button data-v="${v}" aria-pressed="${String(cur)===String(v)}">${l}</button>`).join('')}</div>`;
+ open(`<h2>Temas</h2><p class="sub">O fundo e a letra valem para o app e para as imagens que você compartilha.</p>
+ <div class="chips" id="tg" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;margin-bottom:12px;scrollbar-width:none">${GROUPS.map(([k,l])=>`<button class="chip" data-g="${k}" aria-pressed="${tgrp===k}" style="flex:none">${l}</button>`).join('')}</div>
+ <div class="grid4">${tgrp==='todos'||tgrp==='meus'?`<div><button class="sw" id="t-new" style="background:var(--chip);color:var(--sink);font:600 34px Inter">+</button><div class="swl">Criar com sua foto</div></div>${st.myth.map(tile).join('')}`:''}${tgrp==='meus'?'':THEMES.filter(t=>tgrp==='todos'||t.g===tgrp).map(tile).join('')}</div>
+ <p class="note">Ilustrações com silhuetas de game-icons.net (CC BY 3.0).</p>
+ <h3>Letra da frase</h3><div class="fonts" id="fo">${FONTS.map(f=>`<button class="fo" data-f="${f.id}" aria-pressed="${st.font===f.id}" style="font-family:${f.f.replace(/"/g,"'")}">${f.n}</button>`).join('')}</div>
+ <h3>Tamanho</h3>${seg('t-s',[[.85,'Pequeno'],[1,'Médio'],[1.15,'Grande']],st.txt.s)}
+ <h3>Alinhamento e estilo</h3>${seg('t-al',[['center','Centro'],['left','Esquerda']],st.txt.al)}${seg('t-up',[[false,'Normal'],[true,'CAIXA ALTA']],st.txt.up)}
+ ${st.myth.length?'<button class="btn ghost" id="t-del">Apagar meus temas</button>':''}<button class="btn" id="tdone">Pronto</button>`);
+ sheet.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{st.theme=b.dataset.t;save('theme',st.theme);applyTheme();sheet.querySelectorAll('[data-t]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+ $('fo').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;st.font=b.dataset.f;save('font',st.font);applyTheme();$('fo').querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+ const segOn=(id,key,parse)=>{$(id).onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;st.txt[key]=parse(b.dataset.v);save('txt',st.txt);applyTheme();$(id).querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b))}};
+ segOn('t-s','s',Number);segOn('t-al','al',v=>v);segOn('t-up','up',v=>v==='true');
+ $('tg').onclick=e=>{const b=e.target.closest('[data-g]');if(!b)return;tgrp=b.dataset.g;themeSheet(back)};const tn=$('t-new');if(tn)tn.onclick=()=>createTheme(back);const del=$('t-del');if(del)del.onclick=()=>{st.myth=[];save('myth',st.myth);if(st.theme.startsWith('u'))st.theme='serra';save('theme',st.theme);applyTheme();themeSheet(back)};
+ $('tdone').onclick=()=>back?shareSheet(back):close()}
+function createTheme(back){let d={kind:'photo',photo:null,a:st.custom.a,b:st.custom.b,dim:.35};
+ const prev=()=>{const T=d.kind==='photo'&&d.photo?{id:'tmp'+Date.now(),photo:d.photo,dim:d.dim}:{id:'tmpc',s:[d.a,d.b,d.b],i:lum(d.a)>.6?'#141414':'#fff'};const p=$('pv');if(!p)return;if(T.photo){ready(T).then(()=>p.style.backgroundImage=`url(${paint(T,300,400,false).toDataURL('image/jpeg',.8)})`);p.style.color='#fff'}else{p.style.backgroundImage=`url(${paint(T,300,400,false).toDataURL()})`;p.style.color=T.i}};
+ open(`<h2>Criar tema</h2><p class="sub">Use uma foto sua (família, fazenda, paisagem) ou duas cores.</p>
+ <div class="pre" id="pv">Sua frase aqui</div>
+ <div class="seg" id="ck"><button data-v="photo" aria-pressed="true">Foto</button><button data-v="color" aria-pressed="false">Cores</button></div>
+ <div id="kp"><label class="f" for="ph">Escolher foto</label><input type="file" id="ph" accept="image/*"><label class="f" for="dm">Escurecer a foto para ler melhor</label><input type="range" id="dm" min="0" max="70" value="35" style="padding:0"></div>
+ <div id="kc" hidden><div class="fonts"><div><label class="f" for="ca">Cor de cima</label><input type="color" id="ca" value="${d.a}"></div><div><label class="f" for="cb">Cor de baixo</label><input type="color" id="cb" value="${d.b}"></div></div></div>
+ <label class="f" for="tn">Nome do tema</label><input id="tn" maxlength="24" placeholder="Ex.: Fazenda ao entardecer"><button class="btn" id="tsv">Salvar e usar</button>`);
+ $('ck').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;d.kind=b.dataset.v;$('ck').querySelectorAll('[data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('kp').hidden=d.kind!=='photo';$('kc').hidden=d.kind==='photo';prev()};
+ $('ph').onchange=()=>{const f=$('ph').files[0];if(!f)return;const i=new Image(),u=URL.createObjectURL(f);i.onload=()=>{const k=Math.min(1,1200/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);d.photo=c.toDataURL('image/jpeg',.82);URL.revokeObjectURL(u);prev()};i.src=u};
+ $('dm').oninput=()=>{d.dim=$('dm').value/100;prev()};$('ca').oninput=()=>{d.a=$('ca').value;prev()};$('cb').oninput=()=>{d.b=$('cb').value;prev()};
+ $('tsv').onclick=()=>{if(d.kind==='photo'&&!d.photo){toast('Escolha uma foto primeiro');return}const id='u'+Date.now(),n=$('tn').value.trim()||'Meu tema';
+  const T=d.kind==='photo'?{id,n,photo:d.photo,dim:d.dim}:{id,n,s:[d.a,d.b,d.b],i:lum(d.a)>.6?'#141414':'#fff'};st.myth.unshift(T);st.myth=st.myth.slice(0,6);
+  try{localStorage.setItem('animo2.myth',JSON.stringify(st.myth))}catch(e){st.myth.shift();toast('Sem espaço para mais fotos. Apague um tema.');return}
+  st.theme=id;save('theme',id);applyTheme();toast('Tema criado');themeSheet(back)};prev()}
+function weekHtml(){const d=new Date(),days=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];d.setDate(d.getDate()-d.getDay());let h='';for(let i=0;i<7;i++){const on=st.days.includes(dk(d));h+=`<div>${days[i]}<span class="${on?'on':''}">${d.getDate()}</span></div>`;d.setDate(d.getDate()+1)}return h}
+function meSheet(){open(`<h2>${esc(st.name||'Seu perfil')}</h2><p class="sub">${streak()} ${streak()===1?'dia':'dias'} seguidos de ânimo. Volte amanhã para não quebrar a sequência.</p>
+ <button class="plan" id="m-plus"><b>Ânimo+</b><p>Cenários extras, coleções sem limite, imagens sem marca e lembretes no celular.</p></button>
+ <h3>Sua semana</h3><div class="week">${weekHtml()}</div>
+ <div class="stats" style="margin-top:14px"><div><b>${st.total}</b><span>frases lidas</span></div><div><b>${st.favs.length}</b><span>favoritas</span></div><div><b>${st.mine.length}</b><span>escritas</span></div></div>
+ <h3>Conquistas</h3><div class="badges">${BADGES.map(b=>`<div class="badge${st.badges.includes(b[0])?' on':''}"><i>${b[1]}</i>${b[2]}</div>`).join('')}</div>
+ <h3>Personalizar</h3><ul class="rows">
+ <li id="m-top">${svg('book')}<div>Tópicos que você segue<small>${st.topics.length?st.topics.map(c=>CATS[c]).join(', '):'Todos'}</small></div></li>
+ <li id="m-mood">${svg('heart')}<div>Como você está hoje<small>${st.mood&&st.mood.d===TODAY?esc(st.mood.v):'Ajuste as frases ao seu dia'}</small></div></li>
+ <li id="m-rem">${svg('bell')}<div>Lembretes<small>${st.rem.n} por dia, das ${st.rem.a} às ${st.rem.b}</small></div></li>
+ <li id="m-home">${svg('phone')}<div>Colocar na tela de início<small>Abre como app, em tela cheia</small></div></li>
+ <li id="m-wall">${svg('down')}<div>Papel de parede com a frase do dia<small>Para a tela de bloqueio</small></div></li>
+ <li id="m-breath">${svg('wind')}<div>Respirar<small>1 minuto para acalmar a mente</small></div></li>
+ <li id="m-invite">${svg('gift')}<div>Indicar a um amigo<small>Mande o Ânimo para quem precisa</small></div></li>
+ <li id="m-rate">${svg('star')}<div>Avaliar o Ânimo<small>Sua opinião melhora o app</small></div></li>
+ <li id="m-name">${svg('pen')}<div>Seu nome<small>${esc(st.name||'Não informado')}</small></div></li>
+ <li id="m-redo">${svg('star')}<div>Refazer a personalização<small>As perguntas do início</small></div></li></ul>
+ <p class="note">Seus dados ficam guardados neste aparelho.</p><p class="credit">Ânimo · by Dabar Studio</p>`);
+ $('m-plus').onclick=plusSheet;$('m-wall').onclick=()=>{const L=listFor({t:'para'});if(L[0])shareSheet(L[0],'wall')};$('m-breath').onclick=breathe;$('m-invite').onclick=invite;$('m-rate').onclick=rateSheet;$('m-top').onclick=()=>topicSheet();$('m-mood').onclick=moodSheet;$('m-rem').onclick=remSheet;$('m-home').onclick=homeSheet;$('m-redo').onclick=()=>{close();onboard(0)};
+ $('m-name').onclick=()=>{open(`<h2>Seu nome</h2><form id="nn"><input id="nm" value="${esc(st.name)}" maxlength="30" placeholder="Como quer ser chamado?"><button class="btn" type="submit">Salvar</button></form>`);$('nn').onsubmit=e=>{e.preventDefault();st.name=$('nm').value.trim();save('name',st.name);render();meSheet()}}}
+function topicSheet(){open(`<h2>Tópicos</h2><p class="sub">O feed "Para você" mostra primeiro estes temas. Sem nenhum marcado, mostra todos.</p><div class="chips" id="tc">${Object.keys(CATS).filter(c=>c!=='mine').map(c=>`<button class="chip" data-c="${c}" aria-pressed="${st.topics.includes(c)}">${CATS[c]}</button>`).join('')}</div><button class="btn" id="tdn">Salvar</button>`);
+ $('tc').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=b.dataset.c,k=st.topics.indexOf(c);k<0?st.topics.push(c):st.topics.splice(k,1);b.setAttribute('aria-pressed',k<0)};
+ $('tdn').onclick=()=>{save('topics',st.topics);st.view={t:'para'};render();meSheet()}}
+function moodSheet(){open(`<h2>Como você está hoje?</h2><p class="sub">As primeiras frases do dia vão conversar com isso.</p><div class="opts" id="md">${MOODS.map(m=>`<button class="opt" data-m="${m[0]}" aria-pressed="${!!(st.mood&&st.mood.d===TODAY&&st.mood.v===m[0])}">${m[0]}</button>`).join('')}</div>`);
+ $('md').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;st.mood={d:TODAY,v:b.dataset.m};save('mood',st.mood);st.view={t:'para'};render();close();toast('Frases ajustadas para hoje')}}
+function remSheet(){const r=st.rem;open(`<h2>Lembretes</h2><p class="sub">Pequenas doses ao longo do dia. Os avisos no celular chegam com a versão do app na loja; a escolha já fica salva.</p>
+ <label class="f" for="rn">Quantos por dia: <b id="rnv">${r.n}</b></label><input type="range" id="rn" min="1" max="15" value="${r.n}" style="padding:0">
+ <div class="fonts" style="margin-top:6px"><div><label class="f" for="ra">Começa às</label><input type="time" id="ra" value="${r.a}"></div><div><label class="f" for="rb">Termina às</label><input type="time" id="rb" value="${r.b}"></div></div>
+ <button class="btn" id="rs">Salvar</button><button class="btn ghost" id="rics">${'Adicionar ao calendário do celular'}</button><p class="note">O calendário avisa nos horários escolhidos, mesmo com o app fechado.</p>`);$('rics').onclick=()=>{st.rem={n:+$('rn').value,a:$('ra').value,b:$('rb').value};save('rem',st.rem);ics()};$('rn').oninput=()=>$('rnv').textContent=$('rn').value;
+ $('rs').onclick=()=>{st.rem={n:+$('rn').value,a:$('ra').value,b:$('rb').value};save('rem',st.rem);toast('Lembretes salvos');meSheet()}}
+function ics(){const r=st.rem,[ah,am]=r.a.split(':').map(Number),[bh,bm]=r.b.split(':').map(Number),a=ah*60+am,b=bh*60+bm,n=Math.max(1,r.n),L=shuffled(all(),5),d=new Date(),ymd=dk(d).replace(/-/g,''),link=location.href.split('#')[0];
+ const ev=[];for(let i=0;i<n;i++){const m=n===1?a:Math.round(a+(b-a)*i/(n-1)),hh=String(Math.floor(m/60)).padStart(2,'0'),mm=String(m%60).padStart(2,'0'),q=L[i%L.length],t=(q.t+(q.a?' — '+q.a:'')).replace(/[,;\\]/g,m=>'\\'+m);
+  ev.push(['BEGIN:VEVENT',`UID:animo-${i}-${ymd}@dabarstudio`,`DTSTAMP:${ymd}T000000`,`DTSTART:${ymd}T${hh}${mm}00`,'DURATION:PT5M','RRULE:FREQ=DAILY','SUMMARY:Ânimo: sua dose de ânimo',`DESCRIPTION:${t}\\n\\nAbra o Ânimo: ${link}`,`URL:${link}`,'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Ânimo','TRIGGER:PT0M','END:VALARM','END:VEVENT'].join('\r\n'))}
+ const body=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Dabar Studio//Animo//PT','CALSCALE:GREGORIAN',...ev,'END:VCALENDAR'].join('\r\n'),blob=new Blob([body],{type:'text/calendar'}),u=URL.createObjectURL(blob);
+ try{const x=document.createElement('a');x.href=u;x.download='animo-lembretes.ics';document.body.appendChild(x);x.click();x.remove();toast('Abra o arquivo para adicionar ao calendário')}catch(e){toast('Não foi possível gerar aqui')}}
+function invite(){const link=location.href.split('#')[0],txt='Tenho usado o Ânimo: uma frase ou versículo para começar o dia. Experimente: '+link;(async()=>{try{if(navigator.share){await navigator.share({title:'Ânimo',text:txt});return}}catch(e){if(e.name==='AbortError')return}try{await navigator.clipboard.writeText(txt);toast('Convite copiado')}catch(e){toast('Copie o link do navegador para enviar')}})()}
+function rateSheet(){let n=0;const draw=()=>{open(`<h2>Está gostando do Ânimo?</h2><p class="sub">Sua nota ajuda a melhorar o app.</p><div class="stars" id="sr">${[1,2,3,4,5].map(i=>`<button data-n="${i}" class="${i<=n?'on':''}" aria-label="${i} estrelas">${svg('star')}</button>`).join('')}</div>
+ ${n&&n<4?'<label class="f" for="fb">O que podemos melhorar?</label><textarea id="fb" maxlength="500"></textarea>':''}${n?'<button class="btn" id="rsend">Enviar</button>':''}<button class="btn ghost" data-close>Agora não</button>`);
+ $('sr').onclick=e=>{const b=e.target.closest('[data-n]');if(b){n=+b.dataset.n;draw()}};const sd=$('rsend');if(sd)sd.onclick=()=>{st.rated=true;save('rated',true);save('rating',{n,t:($('fb')||{}).value||'',d:TODAY});close();toast(n>=4?'Obrigado! Que tal indicar a um amigo?':'Obrigado, vamos melhorar')}};draw()}
+let bt;function breathe(){close();const el=document.createElement('div');el.className='breath';el.innerHTML='<div><div class="ring" id="ring"></div><h2 id="bw">Prepare-se</h2><p id="bc">6 ciclos · inspire 4s, segure 4s, solte 6s</p><button id="bx">Encerrar</button></div>';document.body.appendChild(el);
+ const ring=el.querySelector('#ring'),w=el.querySelector('#bw'),c=el.querySelector('#bc');let k=0;const end=()=>{clearTimeout(bt);el.remove()};el.querySelector('#bx').onclick=end;
+ const step=(ph)=>{if(k>=6){w.textContent='Paz';c.textContent='"Não andem ansiosos por coisa alguma." Filipenses 4:6';ring.style.transform='scale(.7)';st.breaths++;save('breaths',st.breaths);badges();bt=setTimeout(end,4500);return}
+  if(ph===0){w.textContent='Inspire';ring.style.transition='transform 4s ease-in-out';ring.style.transform='scale(1)';c.textContent=`Ciclo ${k+1} de 6`;bt=setTimeout(()=>step(1),4000)}
+  else if(ph===1){w.textContent='Segure';bt=setTimeout(()=>step(2),4000)}else{w.textContent='Solte devagar';ring.style.transition='transform 6s ease-in-out';ring.style.transform='scale(.55)';k++;bt=setTimeout(()=>step(0),6000)}};bt=setTimeout(()=>step(0),1500)}
+const BADGES=[['s3','3','3 dias seguidos'],['s7','7','7 dias seguidos'],['s30','30','30 dias seguidos'],['r10','10','10 frases lidas'],['r100','100','100 frases lidas'],['f10','♥','10 favoritas'],['mine','✎','Primeira frase sua'],['col','▣','Primeira coleção'],['note','✍','Primeira reflexão'],['br','~','Respirou com calma'],['share','↗','Primeira imagem'],['all','★','Explorou 10 tópicos']];
+function badges(){const sk=streak(),seenCats=new Set(st.hist.map(id=>(byId(id)||{}).c)),have={s3:sk>=3,s7:sk>=7,s30:sk>=30,r10:st.total>=10,r100:st.total>=100,f10:st.favs.length>=10,mine:st.mine.length>0,col:st.cols.length>0,note:Object.keys(st.notes).length>0,br:st.breaths>0,share:load('shared',false),all:seenCats.size>=10};
+ BADGES.forEach(b=>{if(have[b[0]]&&!st.badges.includes(b[0])){st.badges.push(b[0]);save('badges',st.badges);toast('Conquista: '+b[2])}})}
+function homeSheet(){open(`<h2>Na tela de início</h2><p class="sub">Assim o Ânimo abre como um app, em tela cheia.</p><ul class="rows">
+ <li style="cursor:default">${svg('phone')}<div>iPhone<small>Abra no Safari, toque em Compartilhar e em "Adicionar à Tela de Início".</small></div></li>
+ <li style="cursor:default">${svg('phone')}<div>Android<small>Abra no Chrome, toque nos três pontinhos e em "Adicionar à tela inicial".</small></div></li></ul><button class="btn ghost" data-close>Entendi</button>`)}
+function plusSheet(){let pick='ano';const draw=()=>{open(`<h2>Ânimo+</h2><p class="sub">O essencial é grátis para sempre. O Ânimo+ é para quem quer ir além.</p>
+ <ul class="ck"><li>Todos os cenários e os que forem chegando</li><li>Coleções e frases sem limite</li><li>Imagens sem a marca d'água</li><li>Lembretes e widget no celular (versão da loja)</li><li>Devocional de 30 dias em PDF</li></ul>
+ <div class="price" id="pp"><button data-p="ano" aria-pressed="${pick==='ano'}"><span>Anual<small>R$ 4,99 por mês</small></span>R$ 59,90</button><button data-p="mes" aria-pressed="${pick==='mes'}"><span>Mensal<small>Cancele quando quiser</small></span>R$ 9,90</button><button data-p="vida" aria-pressed="${pick==='vida'}"><span>Vitalício<small>Pague uma vez</small></span>R$ 129,90</button></div>
+ <button class="btn acc" id="pgo">Começar 7 dias grátis</button><p class="note">Sem cobrança surpresa: avisamos 2 dias antes do teste acabar. Esta é uma prévia; o pagamento entra com a versão da loja.</p>`);
+ $('pp').onclick=e=>{const b=e.target.closest('[data-p]');if(b){pick=b.dataset.p;draw()}};$('pgo').onclick=()=>{toast('Anotado! Avisaremos no lançamento');close()}};draw()}
+$('b-explore').onclick=()=>exploreSheet();$('b-theme').onclick=()=>themeSheet();$('b-me').onclick=meSheet;$('b-streak').onclick=meSheet;
+$('b-goal').onclick=()=>open(`<h2>Meta do dia</h2><p class="sub">Leia 5 frases por dia. Você já leu ${st.read.n} hoje.</p><div class="stats"><div><b>${Math.min(st.read.n,5)}/5</b><span>hoje</span></div><div><b>${streak()}</b><span>dias seguidos</span></div><div><b>${st.total}</b><span>no total</span></div></div><button class="btn" data-close>Continuar lendo</button>`);
+
+/* ---------- personalização inicial ---------- */
+const ob=$('ob');let tmp={};
+const STEPS=[
+ ()=>`<div class="hero" style="background-image:url(${thumb(THEMES[0])})">Uma palavra para começar o dia.</div><h1>Bem-vindo ao Ânimo</h1><p class="sub">Frases e versículos escolhidos para você, todos os dias. São 6 perguntas rápidas.</p>`,
+ ()=>`<h1>Como você quer ser chamado?</h1><p class="sub">Vamos usar no seu bom-dia.</p><input id="o-name" maxlength="30" placeholder="Seu nome" value="${esc(tmp.name||'')}">`,
+ ()=>`<h1>O que você quer melhorar?</h1><p class="sub">Escolha quantos quiser.</p><div class="opts" id="o-goals">${GOALS.map(g=>`<button class="opt" data-g="${g[0]}" aria-pressed="${tmp.goals.includes(g[0])}">${g[0]}</button>`).join('')}</div>`,
+ ()=>{if(!tmp.topicsTouched){const s=new Set();GOALS.filter(g=>tmp.goals.includes(g[0])).forEach(g=>g[1].forEach(c=>s.add(c)));tmp.topics=[...s]}return `<h1>Quais tópicos você quer seguir?</h1><p class="sub">Já marcamos pelo que você respondeu. Ajuste à vontade.</p><div class="chips" id="o-top">${Object.keys(CATS).filter(c=>c!=='mine').map(c=>`<button class="chip" data-c="${c}" aria-pressed="${tmp.topics.includes(c)}">${CATS[c]}</button>`).join('')}</div>`},
+ ()=>`<h1>Como você tem se sentido?</h1><p class="sub">As primeiras frases de hoje vão conversar com isso.</p><div class="opts" id="o-mood">${MOODS.map(m=>`<button class="opt" data-m="${m[0]}" aria-pressed="${tmp.mood===m[0]}">${m[0]}</button>`).join('')}</div>`,
+ ()=>`<h1>Com qual cenário quer começar?</h1><p class="sub">São mais de 35 para escolher depois: guerreiros, academia, animais, fé, campo, natureza. Ou use uma foto sua.</p><div class="grid4" id="o-th">${['esparta','academia','leao','cruz','serra','ipe','lobo','cafe','mar'].map(id=>THEMES.find(t=>t.id===id)).map(t=>`<div><button class="sw" data-t="${t.id}" aria-pressed="${tmp.theme===t.id}" aria-label="${t.n}" style="background-image:url(${thumb(t)});color:#fff">Aa</button><div class="swl">${t.n}</div></div>`).join('')}</div>`,
+ ()=>`<h1>${tmp.name?esc(tmp.name)+', seu':'Seu'} Ânimo está pronto</h1><p class="sub">Seu feed foi montado com o que você contou.</p><div class="sum"><div><small>O que você quer melhorar</small>${esc(tmp.goals.join(', ')||'Um pouco de tudo')}</div><div><small>Tópicos</small>${esc(tmp.topics.map(c=>CATS[c]).join(', ')||'Todos')}</div><div><small>Meta diária</small>Ler 5 frases e manter a sequência</div></div>`];
+function onboard(i){if(i===0)tmp={name:st.name,goals:st.goals.slice(),topics:st.topics.slice(),mood:null,theme:st.theme,topicsTouched:false};
+ const last=i===STEPS.length-1;ob.hidden=false;
+ ob.innerHTML=`<div class="head"><div class="prog"><i style="width:${(i+1)/STEPS.length*100}%"></i></div>${i>0&&!last?'<button class="skip" id="o-skip">Pular</button>':''}</div><div class="body">${STEPS[i]()}</div><div class="foot"><button class="btn" id="o-next">${i===0?'Começar':last?'Ver minhas frases':'Continuar'}</button></div>`;
+ const nm=$('o-name');if(nm){nm.focus();nm.oninput=()=>tmp.name=nm.value.trim()}
+ const tog=(sel,attr,arr)=>{const el=$(sel);if(el)el.onclick=e=>{const b=e.target.closest(`[data-${attr}]`);if(!b)return;const v=b.dataset[attr],k=arr.indexOf(v);k<0?arr.push(v):arr.splice(k,1);b.setAttribute('aria-pressed',k<0);if(attr==='c')tmp.topicsTouched=true}};
+ tog('o-goals','g',tmp.goals);tog('o-top','c',tmp.topics);
+ const one=(sel,attr,key)=>{const el=$(sel);if(el)el.onclick=e=>{const b=e.target.closest(`[data-${attr}]`);if(!b)return;tmp[key]=b.dataset[attr];el.querySelectorAll(`[data-${attr}]`).forEach(x=>x.setAttribute('aria-pressed',x===b));if(key==='theme'){st.theme=tmp.theme;applyTheme()}}};
+ one('o-mood','m','mood');one('o-th','t','theme');
+ const nx=()=>{if(last){finish();return}onboard(i+1)};$('o-next').onclick=nx;const sk=$('o-skip');if(sk)sk.onclick=nx}
+function finish(){st.name=tmp.name||'';st.goals=tmp.goals;st.topics=tmp.topics;st.theme=tmp.theme||st.theme;if(tmp.mood)st.mood={d:TODAY,v:tmp.mood};st.onb=true;
+ ['name','goals','topics','theme','onb'].forEach(k=>save(k,st[k]));if(st.mood)save('mood',st.mood);ob.hidden=true;applyTheme();st.view={t:'para'};render();toast('Sequência iniciada: dia '+streak())}
+
+applyTheme();hud();render();badges();if(!st.onb)onboard(0);else if(!st.rated&&st.days.length>=3&&!load('askedRate','')){save('askedRate',TODAY);setTimeout(rateSheet,9000)}
+try{if('serviceWorker'in navigator&&location.protocol==='https:'&&!/claude/.test(location.hostname)&&window.top===window)navigator.serviceWorker.register('sw.js')}catch(e){}
+}
+</script>
+
+</body>
+</html>
